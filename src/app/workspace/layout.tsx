@@ -1,0 +1,23 @@
+import type { ReactNode } from "react";
+import { WorkspaceShell } from "@/components/workspace-shell";
+import { getNotifications, getTrader, getTrades } from "@/lib/data";
+
+export const dynamic = "force-dynamic";
+
+export default async function WorkspaceLayout({ children }: { children: ReactNode }) {
+  const [trader, notifications, trades] = await Promise.all([getTrader(), getNotifications(), getTrades()]);
+  return (
+    <WorkspaceShell
+      trader={trader}
+      notifications={notifications}
+      trades={trades.slice(0, 10).map((trade) => ({
+        id: trade.id,
+        symbol: trade.symbol,
+        side: trade.side,
+        openedAt: trade.openedAt,
+      }))}
+    >
+      {children}
+    </WorkspaceShell>
+  );
+}
