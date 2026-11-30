@@ -37,13 +37,11 @@ export const INSTRUMENTS: Instrument[] = [
 
 export const TAPE_SYMBOLS = ["EUR/USD", "GBP/USD", "USD/JPY", "XAU/USD", "USD/ZAR", "NAS100", "US30", "BTC/USD", "ETH/USD"];
 
-export const TIMEFRAMES = ["15m", "1H", "4H", "1D"] as const;
+export const TIMEFRAMES = ["5m", "30m"] as const;
 
 export const TF_MINUTES: Record<string, number> = {
-  "15m": 15,
-  "1H": 60,
-  "4H": 240,
-  "1D": 1440,
+  "5m": 5,
+  "30m": 30,
 };
 
 export const EXTRA_PRICES: Record<string, number> = {
