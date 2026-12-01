@@ -22,7 +22,7 @@ import {
 import { resetDesk } from "@/db/seed";
 import { answerQuestion } from "@/lib/ai";
 import { outcomeOf } from "@/lib/analytics";
-import { runBacktest, type EntryCondition } from "@/lib/backtest";
+import { runBacktest } from "@/lib/backtest";
 import { WIDGET_CATALOG } from "@/lib/constants";
 import { getAccounts, getStrategies, getTrader, getTrades } from "@/lib/data";
 import { filterTrades } from "@/lib/analytics";
@@ -254,34 +254,48 @@ export async function runBacktestAction(input: {
   lookback: number;
 }): Promise<ActionResult> {
   const trader = await getTrader();
-  if (!can(trader.plan, "backtest")) return { ok: false, error: "Backtesting is on the Pro plan." };
-  if (!findInstrument(input.symbol)) return { ok: false, error: "Choose a supported symbol." };
-  const condition = input.entryCondition as EntryCondition;
-  if (!["breakout", "pullback", "mean-reversion", "momentum"].includes(condition)) {
-    return { ok: false, error: "Choose an entry condition." };
+
+  if (!can(trader.plan, "backtest")) {
+    return {
+      ok: false,
+      error: "Backtesting is on the Pro plan.",
+    };
   }
-  if (!(input.stopPips > 0) || !(input.takeProfitPips > 0)) {
-    return { ok: false, error: "Stop and target must be greater than zero." };
+
+  if (!findInstrument(input.symbol)) {
+    return {
+      ok: false,
+      error: "Choose a supported symbol.",
+    };
   }
+
+  if (!["5m", "30m"].includes(input.timeframe)) {
+    return {
+      ok: false,
+      error: "The LSD Model supports only 5m and 30m.",
+    };
+  }
+
   const result = runBacktest({
     symbol: input.symbol,
-    timeframe: input.timeframe || "15m",
-    entryCondition: condition,
-    stopPips: input.stopPips,
-    takeProfitPips: input.takeProfitPips,
-    lookback: input.lookback || 20,
+    timeframe: input.timeframe,
+    entryCondition: "lsd",
+    stopPips: 1,
+    takeProfitPips: 4,
+    lookback: 20,
   });
+
   const [created] = await db
     .insert(backtests)
     .values({
       traderId: trader.id,
-      name: input.name.trim() || `${input.symbol} ${condition}`,
+      name: input.name.trim() || `${input.symbol} LSD`,
       symbol: input.symbol,
-      timeframe: input.timeframe || "15m",
-      entryCondition: condition,
-      stopPips: input.stopPips,
-      takeProfitPips: input.takeProfitPips,
-      lookback: input.lookback || 20,
+      timeframe: input.timeframe,
+      entryCondition: "lsd",
+      stopPips: result.averageStopPips,
+      takeProfitPips: result.averageTakeProfitPips,
+      lookback: 20,
       startDate: "modeled sample",
       endDate: "latest bar",
       wins: result.wins,
@@ -298,8 +312,14 @@ export async function runBacktestAction(input: {
       sampleTrades: result.sampleTrades,
     })
     .returning({ id: backtests.id });
+
   refresh();
-  return { ok: true, id: created?.id, message: result.notes };
+
+  return {
+    ok: true,
+    id: created?.id,
+    message: result.notes,
+  };
 }
 
 export async function deleteBacktest(id: number) {
