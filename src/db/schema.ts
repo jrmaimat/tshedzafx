@@ -6,7 +6,8 @@ import {
   pgTable,
   serial,
   text,
-  timestamp,
+   timestamp,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 
 export const traders = pgTable("traders", {
@@ -214,3 +215,34 @@ export const notifications = pgTable("notifications", {
   read: boolean("read").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+export const marketCandles = pgTable(
+  "market_candles",
+  {
+    id: serial("id").primaryKey(),
+    symbol: text("symbol").notNull(),
+    timeframe: text("timeframe").notNull(),
+    candleTime: timestamp("candle_time", {
+      withTimezone: false,
+      mode: "string",
+    }).notNull(),
+    open: doublePrecision("open").notNull(),
+    high: doublePrecision("high").notNull(),
+    low: doublePrecision("low").notNull(),
+    close: doublePrecision("close").notNull(),
+    tickVolume: integer("tick_volume").notNull().default(0),
+    volume: doublePrecision("volume").notNull().default(0),
+    spread: integer("spread").notNull().default(0),
+    source: text("source").notNull().default("MT5"),
+    createdAt: timestamp("created_at", {
+      withTimezone: true,
+    }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("market_candles_symbol_timeframe_time_idx").on(
+      table.symbol,
+      table.timeframe,
+      table.candleTime,
+    ),
+  ],
+);
