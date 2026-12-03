@@ -194,6 +194,8 @@ export function briefing(ctx: AiContext) {
 export const SUGGESTED_QUESTIONS = [
   "Which currency pair is producing the highest profits?",
   "Which trading session gives the best results?",
+  "What news is scheduled today and what does it mean?",
+  "Show high impact news this week.",
   "Are my losses associated with poor risk management?",
   "Which strategy performs best?",
   "Where am I repeating mistakes?",
