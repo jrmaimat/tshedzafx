@@ -2,6 +2,7 @@
 
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { newsAnswer } from "@/lib/news";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
 import {
@@ -334,8 +335,11 @@ export async function askAi(question: string): Promise<ActionResult & { answer?:
   const text = question.trim();
   if (text.length < 3) return { ok: false, error: "Ask a fuller question." };
   if (text.length > 800) return { ok: false, error: "Keep the question under 800 characters." };
+    const lower = text.toLowerCase();
+  const isNews =
+    lower.includes("news") || lower.includes("calendar") || lower.includes("forex factory") || lower.includes("event");
   const tradeRows = await getTrades();
-  const answer = answerQuestion(text, {
+  const answer = isNews ? await newsAnswer(text, trader.company) : answerQuestion(text, {
     trades: tradeRows,
     company: trader.company,
     base: trader.baseCurrency,
