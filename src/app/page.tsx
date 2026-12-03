@@ -217,26 +217,7 @@ export default async function HomePage() {
         </figure>
       </section>
 
-      <section id="plans" className="mx-auto max-w-6xl px-5 py-16">
-        <p className="label text-gold-deep">06 — Plans</p>
-        <h2 className="serif mt-3 text-5xl">Start free. Deepen the desk when the book deserves it.</h2>
-        <div className="mt-8 grid gap-4 lg:grid-cols-3">
-          {PLANS.map((plan) => (
-            <article key={plan.id} className="rounded-[28px] border border-black/10 p-5">
-              <h3 className="serif text-4xl">{plan.name}</h3>
-              <p className="mono mt-2 text-2xl text-gold-deep">{plan.price}</p>
-              <p className="text-xs text-ink-soft">{plan.cadence}</p>
-              <ul className="mt-4 space-y-2 text-sm leading-6">
-                {plan.features.map((feature) => <li key={feature}>{feature}</li>)}
-              </ul>
-            </article>
-          ))}
-        </div>
-        <p className="mt-4 max-w-3xl text-xs leading-5 text-ink-soft">
-          These are proposed TshedzaFx plans, not features that appear merely by renaming another product. The sample desk can be switched between them so you can see what each one unlocks. No payment is taken here.
-        </p>
-      </section>
-
+  
       <section className="mx-auto max-w-6xl px-5 pb-20">
         <div className="rounded-[32px] border border-black/10 bg-white/50 p-6 md:p-10">
           <p className="label text-gold-deep">Read this before you trade</p>
