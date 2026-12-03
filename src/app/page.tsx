@@ -4,7 +4,6 @@ import { EquityChart } from "@/components/charts";
 import { Mark, Wordmark } from "@/components/brand";
 import { getAccounts, getTrader, getTrades } from "@/lib/data";
 import { factor, pct, signedMoney } from "@/lib/format";
-import { PLANS } from "@/lib/constants";
 import { tape as marketTape } from "@/lib/market";
 import { statsFor } from "@/lib/analytics";
 import { formatPrice } from "@/lib/market";
@@ -23,7 +22,6 @@ const modules = [
   { href: "/workspace/calculators", index: "09", title: "Calculators", body: "Position size, planned risk, potential profit and reward-to-risk, before the click." },
   { href: "/workspace/crypto", index: "10", title: "Crypto book", body: "Treasury holdings and allocation, kept apart from the trading journal so the two cannot flatter each other." },
   { href: "/workspace/integrations", index: "11", title: "Integrations", body: "MT4, MT5, cTrader, TradeLocker, Match-Trader, Tradovate, Binance and Interactive Brokers." },
-  { href: "/workspace/plans", index: "12", title: "Plans", body: "Essential to start. Pro for the working desk. Elite when the firm wants tighter risk controls." },
 ];
 
 export default async function HomePage() {
@@ -48,7 +46,6 @@ export default async function HomePage() {
             <a href="#desk">Desk</a>
             <a href="#journal">Journal</a>
             <a href="#company">Company</a>
-            <a href="#plans">Plans</a>
           </nav>
           <Link href="/workspace" className="btn btn-ink">Open the desk</Link>
         </div>
