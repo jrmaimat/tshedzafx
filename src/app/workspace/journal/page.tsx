@@ -68,7 +68,16 @@ export default async function JournalPage({
   ]}
 />
         <Select name="session" value={filters.session} options={[["all", "All sessions"], ...SESSIONS.map((item) => [item, item] as [string, string])]} />
-        <Select name="strategy" value={filters.strategy} options={[["all", "All strategies"], ...strategies.map((item) => [item.name, item.name] as [string, string])]} />
+        <Select
+  name="strategy"
+  value={filters.strategy}
+  options={[
+    ["all", "All strategies"],
+    ["LSD", "LSD"],
+    ["NEWS", "NEWS"],
+    ["0.75", "0.75"],
+  ]}
+/>
         <Select name="outcome" value={filters.outcome} options={[["all", "All results"], ["win", "Wins"], ["loss", "Losses"], ["breakeven", "Breakeven"], ["open", "Open"]]} />
         <Select name="emotion" value={filters.emotion} options={[["all", "All emotions"], ...EMOTIONS.map((item) => [item, item] as [string, string])]} />
         <Select name="account" value={filters.account} options={[["all", "All accounts"], ...accounts.map((item) => [String(item.id), item.name] as [string, string])]} />
