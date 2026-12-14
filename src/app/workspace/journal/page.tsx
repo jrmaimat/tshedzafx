@@ -3,7 +3,6 @@ import { ExportCsv } from "@/components/export-csv";
 import { Money, OutcomePill, PageIntro, SidePill } from "@/components/ui";
 import { filterTrades } from "@/lib/analytics";
 import { CATEGORIES, EMOTIONS, SESSIONS } from "@/lib/constants";
-import { getAccounts, getStrategies, getTrader, getTrades } from "@/lib/data";
 import { sastStamp } from "@/lib/format";
 import { can } from "@/lib/plans";
 
@@ -32,7 +31,7 @@ export default async function JournalPage({
     q: one(sp.q, ""),
   };
   const trader = await getTrader();
-  const [trades, strategies, accounts] = await Promise.all([getTrades(), getStrategies(), getAccounts()]);
+  const [trades, strategies] = await Promise.all([getTrades(), getStrategies()]);
   const rows = filterTrades(trades, filters);
   const money = { base: trader.baseCurrency, rate: trader.usdZar };
 
@@ -80,7 +79,17 @@ export default async function JournalPage({
 />
         <Select name="outcome" value={filters.outcome} options={[["all", "All results"], ["win", "Wins"], ["loss", "Losses"], ["breakeven", "Breakeven"], ["open", "Open"]]} />
         <Select name="emotion" value={filters.emotion} options={[["all", "All emotions"], ...EMOTIONS.map((item) => [item, item] as [string, string])]} />
-        <Select name="account" value={filters.account} options={[["all", "All accounts"], ...accounts.map((item) => [String(item.id), item.name] as [string, string])]} />
+       <Select
+  name="account"
+  value={filters.account}
+  options={[
+    ["all", "All accounts"],
+    ["GFT", "GFT"],
+    ["Equity Edge", "Equity Edge"],
+    ["Personal", "Personal"],
+    ["Other", "Other"],
+  ]}
+/>
         <div className="flex gap-2 md:col-span-2">
           <button className="btn btn-gold" type="submit">Filter</button>
           <Link href="/workspace/journal" className="btn btn-ghost">Clear</Link>
