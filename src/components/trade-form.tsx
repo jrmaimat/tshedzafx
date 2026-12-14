@@ -17,7 +17,19 @@ const TRADE_SYMBOLS = [
   "GBP/CAD",
   "CHF/JPY",
 ] as const;
+import type { AccountView, StrategyView, TradeView } from "@/lib/types";
 
+const FORM_SYMBOLS = [
+  "XAUUSD",
+  "USD/JPY",
+  "GBP/JPY",
+  "NAS100",
+  "EUR/USD",
+  "GBP/CAD",
+  "CHF/JPY",
+] as const;
+
+type Props = {
 const TRADE_TIMEFRAMES = ["5m", "30m"] as const;
 
 type Props = {
