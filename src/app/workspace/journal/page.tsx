@@ -62,6 +62,7 @@ export default async function JournalPage({
     ["GBP/JPY", "GBP/JPY"],
     ["NAS100", "NAS100"],
     ["EUR/USD", "EUR/USD"],
+    ["GBP/JPY", "GBP/JPY"],
     ["GBP/CAD", "GBP/CAD"],
     ["CHF/JPY", "CHF/JPY"],
   ]}
