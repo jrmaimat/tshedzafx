@@ -45,7 +45,7 @@ export const NAV = [
     label: "Monitor",
     items: [
       { href: "/workspace/alerts", label: "Alerts", hint: "Leave the screen" },
-      { href: "/workspace/crypto", label: "Crypto book", hint: "Treasury" },
+     { href: "/workspace/achievements", label: "Achievements", hint: "Certificates & proofs" },
       { href: "/workspace/integrations", label: "Integrations", hint: "Broker bridges" },
     ],
   },
