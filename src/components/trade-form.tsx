@@ -6,17 +6,6 @@ import { deleteTrade, saveTrade } from "@/lib/actions";
 import { CATEGORIES, EMOTIONS, GRADES, SESSIONS } from "@/lib/constants";
 import { nowSastFields, signedMoney, toSastFields } from "@/lib/format";
 import { INSTRUMENTS, formatPrice, pnlUsd, positionSize } from "@/lib/market";
-
-import type { AccountView, StrategyView, TradeView } from "@/lib/types";
-const TRADE_SYMBOLS = [
-  "XAUUSD",
-  "USD/JPY",
-  "GBP/JPY",
-  "NAS100",
-  "EUR/USD",
-  "GBP/CAD",
-  "CHF/JPY",
-] as const;
 import type { AccountView, StrategyView, TradeView } from "@/lib/types";
 
 const FORM_SYMBOLS = [
@@ -30,9 +19,6 @@ const FORM_SYMBOLS = [
 ] as const;
 
 type Props = {
-const TRADE_TIMEFRAMES = ["5m", "30m"] as const;
-
-type Props = {
   accounts: AccountView[];
   strategies: StrategyView[];
   trade?: TradeView;
@@ -40,6 +26,7 @@ type Props = {
   usdZar: number;
   referenceBalance: number;
 };
+
 
 export function TradeForm({ accounts, strategies, trade, base, usdZar, referenceBalance }: Props) {
   const router = useRouter();
