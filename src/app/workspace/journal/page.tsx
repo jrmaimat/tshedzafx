@@ -5,7 +5,6 @@ import { filterTrades } from "@/lib/analytics";
 import { CATEGORIES, EMOTIONS, SESSIONS } from "@/lib/constants";
 import { getAccounts, getStrategies, getTrader, getTrades } from "@/lib/data";
 import { sastStamp } from "@/lib/format";
-import { INSTRUMENTS } from "@/lib/market";
 import { can } from "@/lib/plans";
 
 export const dynamic = "force-dynamic";
@@ -53,7 +52,20 @@ export default async function JournalPage({
       <form className="panel mb-4 grid gap-2 p-3 md:grid-cols-4 xl:grid-cols-8" method="get">
         <input className="field" name="q" placeholder="Search notes" defaultValue={filters.q} />
         <Select name="range" value={filters.range} options={[["all", "All time"], ["7d", "7 days"], ["30d", "30 days"], ["90d", "90 days"], ["month", "This month"], ["ytd", "Year"]]} />
-        <Select name="symbol" value={filters.symbol} options={[["all", "All symbols"], ...INSTRUMENTS.map((item) => [item.symbol, item.symbol] as [string, string])]} />
+        <Select
+  name="symbol"
+  value={filters.symbol}
+  options={[
+    ["all", "All symbols"],
+    ["XAUUSD", "XAUUSD"],
+    ["USD/JPY", "USD/JPY"],
+    ["GBP/JPY", "GBP/JPY"],
+    ["NAS100", "NAS100"],
+    ["EUR/USD", "EUR/USD"],
+    ["GBP/CAD", "GBP/CAD"],
+    ["CHF/JPY", "CHF/JPY"],
+  ]}
+/>
         <Select name="session" value={filters.session} options={[["all", "All sessions"], ...SESSIONS.map((item) => [item, item] as [string, string])]} />
         <Select name="strategy" value={filters.strategy} options={[["all", "All strategies"], ...strategies.map((item) => [item.name, item.name] as [string, string])]} />
         <Select name="outcome" value={filters.outcome} options={[["all", "All results"], ["win", "Wins"], ["loss", "Losses"], ["breakeven", "Breakeven"], ["open", "Open"]]} />
