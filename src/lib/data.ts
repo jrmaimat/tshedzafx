@@ -15,7 +15,6 @@ import {
   watchlist,
   widgets,
 } from "@/db/schema";
-import { ensureSeeded } from "@/db/seed";
 import { outcomeOf } from "@/lib/analytics";
 import { pnlUsd, quote } from "@/lib/market";
 import type {
@@ -55,7 +54,15 @@ export function toTrader(row: Awaited<ReturnType<typeof ensureSeeded>>): TraderV
   };
 }
 
-export const getTrader = cache(async () => toTrader(await ensureSeeded()));
+export const getTrader = cache(async () => {
+  const [trader] = await db.select().from(traders).limit(1);
+
+  if (!trader) {
+    throw new Error("No trader profile found in the database.");
+  }
+
+  return toTrader(trader);
+});
 
 export const getAccounts = cache(async (): Promise<AccountView[]> => {
   const trader = await getTrader();
