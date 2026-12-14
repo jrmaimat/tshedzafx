@@ -37,7 +37,7 @@ function iso(value: Date | null) {
   return value ? value.toISOString() : null;
 }
 
-export function toTrader(row: Awaited<ReturnType<typeof ensureSeeded>>): TraderView {
+export function toTrader(row: typeof traders.$inferSelect): TraderView {
   return {
     id: row.id,
     name: row.name,
