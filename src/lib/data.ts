@@ -12,6 +12,7 @@ import {
   reports,
   strategies,
   trades,
+  traders,
   watchlist,
   widgets,
 } from "@/db/schema";
