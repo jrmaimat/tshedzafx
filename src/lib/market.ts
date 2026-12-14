@@ -33,6 +33,11 @@ export const INSTRUMENTS: Instrument[] = [
   { symbol: "BTC/USD", name: "Bitcoin", market: "crypto", pip: 1, contract: 1, digits: 1, quote: "USD", anchor: 67450, vol: 0.028 },
   { symbol: "ETH/USD", name: "Ether", market: "crypto", pip: 0.1, contract: 1, digits: 2, quote: "USD", anchor: 3480, vol: 0.032 },
   { symbol: "AAPL", name: "Apple", market: "stocks", pip: 0.01, contract: 1, digits: 2, quote: "USD", anchor: 228.4, vol: 0.014 },
+  { symbol: "XAUUSD", name: "Gold / US dollar", market: "metals", pip: 0.1, contract: 100, digits: 2, quote: "USD", anchor: 2331.6, vol: 0.0084 },
+  { symbol: "GBP/JPY", name: "Sterling / Yen", market: "forex", pip: 0.01, contract: 100000, digits: 3, quote: "JPY", anchor: 189.5, vol: 0.0055 },
+  { symbol: "GBP/CAD", name: "Sterling / Canadian dollar", market: "forex", pip: 0.0001, contract: 100000, digits: 5, quote: "USD", anchor: 1.72, vol: 0.005 },
+  { symbol: "CHF/JPY", name: "Swiss franc / Yen", market: "forex", pip: 0.01, contract: 100000, digits: 3, quote: "JPY", anchor: 168.5, vol: 0.0048 },
+];
 ];
 
 export const TAPE_SYMBOLS = ["EUR/USD", "GBP/USD", "USD/JPY", "XAU/USD", "USD/ZAR", "NAS100", "US30", "BTC/USD", "ETH/USD"];
