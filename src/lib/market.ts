@@ -38,7 +38,6 @@ export const INSTRUMENTS: Instrument[] = [
   { symbol: "GBP/CAD", name: "Sterling / Canadian dollar", market: "forex", pip: 0.0001, contract: 100000, digits: 5, quote: "USD", anchor: 1.72, vol: 0.005 },
   { symbol: "CHF/JPY", name: "Swiss franc / Yen", market: "forex", pip: 0.01, contract: 100000, digits: 3, quote: "JPY", anchor: 168.5, vol: 0.0048 },
 ];
-];
 
 export const TAPE_SYMBOLS = ["EUR/USD", "GBP/USD", "USD/JPY", "XAU/USD", "USD/ZAR", "NAS100", "US30", "BTC/USD", "ETH/USD"];
 
