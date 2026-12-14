@@ -5,7 +5,7 @@ import { filterTrades } from "@/lib/analytics";
 import { CATEGORIES, EMOTIONS, SESSIONS } from "@/lib/constants";
 import { sastStamp } from "@/lib/format";
 import { can } from "@/lib/plans";
-
+import { getStrategies, getTrader, getTrades } from "@/lib/data";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Journal" };
 
@@ -31,7 +31,10 @@ export default async function JournalPage({
     q: one(sp.q, ""),
   };
   const trader = await getTrader();
-  const [trades, strategies] = await Promise.all([getTrades(), getStrategies()]);
+const [trades, strategies] = await Promise.all([
+  getTrades(),
+  getStrategies(),
+]);
   const rows = filterTrades(trades, filters);
   const money = { base: trader.baseCurrency, rate: trader.usdZar };
 
