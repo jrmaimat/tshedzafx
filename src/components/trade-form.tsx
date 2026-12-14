@@ -6,7 +6,19 @@ import { deleteTrade, saveTrade } from "@/lib/actions";
 import { CATEGORIES, EMOTIONS, GRADES, SESSIONS } from "@/lib/constants";
 import { nowSastFields, signedMoney, toSastFields } from "@/lib/format";
 import { INSTRUMENTS, formatPrice, pnlUsd, positionSize } from "@/lib/market";
+
 import type { AccountView, StrategyView, TradeView } from "@/lib/types";
+const TRADE_SYMBOLS = [
+  "XAUUSD",
+  "USD/JPY",
+  "GBP/JPY",
+  "NAS100",
+  "EUR/USD",
+  "GBP/CAD",
+  "CHF/JPY",
+] as const;
+
+const TRADE_TIMEFRAMES = ["5m", "30m"] as const;
 
 type Props = {
   accounts: AccountView[];
@@ -24,7 +36,7 @@ export function TradeForm({ accounts, strategies, trade, base, usdZar, reference
   const [shot, setShot] = useState<string | null>(trade?.screenshot ?? null);
   const opened = trade ? toSastFields(trade.openedAt) : nowSastFields();
   const closed = trade?.closedAt ? toSastFields(trade.closedAt) : opened;
-  const [symbol, setSymbol] = useState(trade?.symbol ?? "EUR/USD");
+ const [symbol, setSymbol] = useState(trade?.symbol ?? "XAUUSD");
   const [side, setSide] = useState<"buy" | "sell">(trade?.side ?? "buy");
   const [status, setStatus] = useState<"open" | "closed">(trade?.status ?? "closed");
   const [entry, setEntry] = useState(String(trade?.entryPrice ?? 1.085));
@@ -149,14 +161,20 @@ export function TradeForm({ accounts, strategies, trade, base, usdZar, reference
               ))}
             </select>
           </label>
-          <label className="text-sm">
-            <span className="label">Symbol</span>
-            <select className="field mt-2" value={symbol} onChange={(event) => setSymbol(event.target.value)}>
-              {INSTRUMENTS.map((item) => (
-                <option key={item.symbol}>{item.symbol}</option>
-              ))}
-            </select>
-          </label>
+         <label className="text-sm">
+  <span className="label">Symbol</span>
+  <select
+    className="field mt-2"
+    value={symbol}
+    onChange={(event) => setSymbol(event.target.value)}
+  >
+    {FORM_SYMBOLS.map((item) => (
+      <option key={item} value={item}>
+        {item}
+      </option>
+    ))}
+  </select>
+</label>
           <label className="text-sm">
             <span className="label">Side</span>
             <select className="field mt-2" value={side} onChange={(event) => setSide(event.target.value as "buy" | "sell")}>
