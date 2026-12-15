@@ -15,22 +15,6 @@ export async function POST(request: Request) {
   try {
     const form = await request.formData();
 
-    const configuredKey = process.env.ACHIEVEMENTS_UPLOAD_KEY;
-    const uploadKey = String(form.get("uploadKey") ?? "");
-
-    if (!configuredKey) {
-      return Response.json(
-        { error: "Upload key is not configured." },
-        { status: 500 },
-      );
-    }
-
-    if (uploadKey !== configuredKey) {
-      return Response.json(
-        { error: "Incorrect upload key." },
-        { status: 401 },
-      );
-    }
 
     const kind = String(form.get("kind") ?? "");
 
