@@ -52,7 +52,6 @@ export const NAV = [
   {
     label: "Account",
     items: [
-      { href: "/workspace/plans", label: "Plans", hint: "Essential to Elite" },
       { href: "/workspace/settings", label: "Settings", hint: "The desk rules" },
     ],
   },
