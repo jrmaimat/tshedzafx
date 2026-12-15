@@ -49,15 +49,6 @@ export function AchievementUpload() {
 
         <input
           className="field"
-          type="password"
-          name="uploadKey"
-          placeholder="Upload key"
-          autoComplete="off"
-          required
-        />
-
-        <input
-          className="field"
           type="file"
           name="file"
           accept="image/jpeg,image/png,image/webp"
