@@ -46,7 +46,6 @@ export const NAV = [
     items: [
       { href: "/workspace/alerts", label: "Alerts", hint: "Leave the screen" },
      { href: "/workspace/achievements", label: "Achievements", hint: "Certificates & proofs" },
-      { href: "/workspace/integrations", label: "Integrations", hint: "Broker bridges" },
     ],
   },
   {
