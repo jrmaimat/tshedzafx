@@ -1,4 +1,5 @@
 import { PageIntro } from "@/components/ui";
+import { AchievementUpload } from "./upload-form";
 
 export const metadata = { title: "Achievements" };
 
@@ -10,8 +11,11 @@ export default function AchievementsPage() {
         title="Certificates and withdrawal records."
         lede="Upload the records you want displayed."
       />
+
+      <AchievementUpload />
+
       <p className="text-sm text-muted">
-        Uploads are being set up.
+        Uploaded records will appear here.
       </p>
     </div>
   );
