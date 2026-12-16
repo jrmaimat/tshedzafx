@@ -23,6 +23,7 @@ export const NAV = [
     items: [
       { href: "/workspace", label: "Dashboard", hint: "The desk" },
       { href: "/workspace/analytics", label: "Analytics", hint: "Why it paid" },
+      { href: "/workspace/news-calendar", label: "News calendar", hint: "Economic events" },
       { href: "/workspace/reports", label: "Reports", hint: "The memo" },
     ],
   },
