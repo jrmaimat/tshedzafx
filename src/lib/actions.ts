@@ -1,5 +1,4 @@
 "use server";
-
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { newsAnswer } from "@/lib/news";
@@ -134,7 +133,6 @@ export async function saveTrade(input: {
     openedAt,
     closedAt,
   };
-
   if (input.id) {
     const [existing] = await db.select().from(trades).where(eq(trades.id, input.id)).limit(1);
     if (!existing || existing.traderId !== trader.id) return { ok: false, error: "Trade not found." };
@@ -142,7 +140,6 @@ export async function saveTrade(input: {
     refresh();
     return { ok: true, id: input.id };
   }
-
   const [created] = await db
     .insert(trades)
     .values({ ...values, traderId: trader.id, source: "journal" })
@@ -255,28 +252,24 @@ export async function runBacktestAction(input: {
   lookback: number;
 }): Promise<ActionResult> {
   const trader = await getTrader();
-
   if (!can(trader.plan, "backtest")) {
     return {
       ok: false,
       error: "Backtesting is on the Pro plan.",
     };
   }
-
   if (!findInstrument(input.symbol)) {
     return {
       ok: false,
       error: "Choose a supported symbol.",
     };
   }
-
   if (!["5m", "30m"].includes(input.timeframe)) {
     return {
       ok: false,
       error: "The LSD Model supports only 5m and 30m.",
     };
   }
-
   const result = runBacktest({
     symbol: input.symbol,
     timeframe: input.timeframe,
@@ -285,7 +278,6 @@ export async function runBacktestAction(input: {
     takeProfitPips: 4,
     lookback: 20,
   });
-
   const [created] = await db
     .insert(backtests)
     .values({
@@ -313,9 +305,7 @@ export async function runBacktestAction(input: {
       sampleTrades: result.sampleTrades,
     })
     .returning({ id: backtests.id });
-
   refresh();
-
   return {
     ok: true,
     id: created?.id,
@@ -343,7 +333,7 @@ async function generateAiAnswer(args: {
   company: string;
   base: string;
 }) {
-  const apiKey = process.env.OPENAI_API_KEY;
+  const apiKey = process.env.OPENAI_API_KEY?.trim();
 
   if (!apiKey) {
     throw new Error("OPENAI_API_KEY is not configured.");
@@ -378,55 +368,42 @@ Keep the answer focused and normally below 500 words.
 USER QUESTION:
 ${args.question}
 
+ACCOUNT BASE CURRENCY:
+${args.base}
+
 JOURNAL CONTEXT:
 ${args.journalContext}
 
 Answer the user's question above. Do not repeat the journal context unless it is relevant to the answer.
 `.trim();
 
-  const response = await fetch(
-    "https://api.openai.com/v1/chat/completions",
-    {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: process.env.OPENAI_MODEL || "gpt-4o-mini",
-        temperature: 0.4,
-        max_tokens: 900,
-        messages: [
-          {
-            role: "system",
-            content: instructions,
-          },
-          {
-            role: "user",
-            content: input,
-          },
-        ],
-      }),
-      cache: "no-store",
+  const model = process.env.OPENAI_MODEL?.trim() || "gpt-4o-mini";
+
+  const response = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
     },
-  );
+    body: JSON.stringify({
+      model,
+      temperature: 0.4,
+      max_tokens: 900,
+      messages: [
+        { role: "system", content: instructions },
+        { role: "user", content: input },
+      ],
+    }),
+    cache: "no-store",
+  });
 
   if (!response.ok) {
     const details = await response.text();
-
-    console.error(
-      "TshedzaFx AI provider error:",
-      response.status,
-      details.slice(0, 400),
-    );
-
-    throw new Error(
-      `AI provider returned ${response.status}.`,
-    );
+    console.error("TshedzaFx AI provider error:", response.status, details.slice(0, 400));
+    throw new Error(`AI provider returned ${response.status}.`);
   }
 
   const data = (await response.json()) as ChatCompletion;
-
   const answer = data.choices?.[0]?.message?.content?.trim();
 
   if (!answer) {
@@ -436,44 +413,19 @@ Answer the user's question above. Do not repeat the journal context unless it is
   return answer;
 }
 
-export async function askAi(
-  question: string,
-): Promise<ActionResult & { answer?: string }> {
+export async function askAi(question: string): Promise<ActionResult & { answer?: string }> {
   const trader = await getTrader();
-
-  if (!can(trader.plan, "ai")) {
-    return {
-      ok: false,
-      error: "TshedzaFx AI is on the Pro plan.",
-    };
-  }
+  if (!can(trader.plan, "ai")) return { ok: false, error: "TshedzaFx AI is on the Pro plan." };
 
   const text = question.trim();
-
-  if (text.length < 3) {
-    return {
-      ok: false,
-      error: "Ask a fuller question.",
-    };
-  }
-
-  if (text.length > 800) {
-    return {
-      ok: false,
-      error: "Keep the question under 800 characters.",
-    };
-  }
+  if (text.length < 3) return { ok: false, error: "Ask a fuller question." };
+  if (text.length > 800) return { ok: false, error: "Keep the question under 800 characters." };
 
   const lower = text.toLowerCase();
-
   const isNews =
-    lower.includes("news") ||
-    lower.includes("calendar") ||
-    lower.includes("forex factory") ||
-    lower.includes("event");
+    lower.includes("news") || lower.includes("calendar") || lower.includes("forex factory") || lower.includes("event");
 
   const tradeRows = await getTrades();
-
   let answer: string;
 
   if (isNews) {
@@ -497,61 +449,20 @@ export async function askAi(
     } catch (error) {
       console.error("TshedzaFx AI error:", error);
 
-      if (
-        error instanceof Error &&
-        error.message === "OPENAI_API_KEY is not configured."
-      ) {
+      if (error instanceof Error && error.message === "OPENAI_API_KEY is not configured.") {
         return {
           ok: false,
-          error:
-            "TshedzaFx AI is not connected yet. Add the AI API key in Vercel and redeploy.",
+          error: "TshedzaFx AI is not connected yet. Add the AI API key in Vercel and redeploy.",
         };
       }
 
       return {
         ok: false,
-        error:
-          "TshedzaFx AI could not answer right now. Check the AI provider connection in Vercel and try again.",
+        error: "TshedzaFx AI could not answer right now. Check the AI provider connection in Vercel and try again.",
       };
     }
   }
 
-  await db.insert(messages).values([
-    {
-      traderId: trader.id,
-      role: "user",
-      content: text,
-    },
-    {
-      traderId: trader.id,
-      role: "assistant",
-      content: answer,
-    },
-  ]);
-
-  refresh();
-
-  return {
-    ok: true,
-    answer,
-  };
-}
-  const trader = await getTrader();
-  if (!can(trader.plan, "ai")) return { ok: false, error: "TshedzaFx AI is on the Pro plan." };
-  const text = question.trim();
-  if (text.length < 3) return { ok: false, error: "Ask a fuller question." };
-  if (text.length > 800) return { ok: false, error: "Keep the question under 800 characters." };
-    const lower = text.toLowerCase();
-  const isNews =
-    lower.includes("news") || lower.includes("calendar") || lower.includes("forex factory") || lower.includes("event");
-  const tradeRows = await getTrades();
-  const answer = isNews ? await newsAnswer(text, trader.company) : answerQuestion(text, {
-    trades: tradeRows,
-    company: trader.company,
-    base: trader.baseCurrency,
-    usdZar: trader.usdZar,
-    dailyLossLimit: trader.dailyLossLimit,
-  });
   await db.insert(messages).values([
     { traderId: trader.id, role: "user", content: text },
     { traderId: trader.id, role: "assistant", content: answer },
