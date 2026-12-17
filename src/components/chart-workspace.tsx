@@ -1,11 +1,3 @@
-Here is the complete replacement for **`src/components/chart-workspace.tsx`**. It adds a floating clock over the chart showing:
-
-- Current **Luxembourg time** (updates every second)
-- Whether the **09:00–16:00 Mon–Fri Luxembourg session** is open or closed
-
-It floats above the chart, does not block clicks, and works in both whole-screen and standard view.
-
-```tsx
 "use client";
 
 import Link from "next/link";
