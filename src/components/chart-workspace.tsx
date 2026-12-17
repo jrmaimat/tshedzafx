@@ -16,6 +16,7 @@ const CHART_SYMBOLS = [
 ] as const;
 
 const TIMEFRAMES = [
+  { label: "5m", interval: "5" },
   { label: "15m", interval: "15" },
   { label: "1H", interval: "60" },
   { label: "4H", interval: "240" },
