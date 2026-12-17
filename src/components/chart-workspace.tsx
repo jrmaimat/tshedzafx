@@ -16,7 +16,6 @@ const CHART_SYMBOLS = [
 ] as const;
 
 const TIMEFRAMES = [
-  { label: "5m", interval: "5" },
   { label: "15m", interval: "15" },
   { label: "1H", interval: "60" },
   { label: "4H", interval: "240" },
@@ -50,6 +49,7 @@ export function ChartWorkspace({
       : "1H",
   );
 
+  const [fullscreen, setFullscreen] = useState(false);
   const [message, setMessage] = useState("");
   const [pending, start] = useTransition();
 
@@ -65,38 +65,152 @@ export function ChartWorkspace({
     (trade) => trade.symbol === symbol,
   );
 
+  useEffect(() => {
+    function handleFsChange() {
+      if (!document.fullscreenElement && fullscreen) {
+        setFullscreen(false);
+      }
+    }
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape" && fullscreen) {
+        setFullscreen(false);
+      }
+    }
+
+    document.addEventListener("fullscreenchange", handleFsChange);
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener(
+        "fullscreenchange",
+        handleFsChange,
+      );
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [fullscreen]);
+
+  function toggleFullscreen() {
+    if (!fullscreen) {
+      setFullscreen(true);
+      try {
+        if (document.documentElement.requestFullscreen) {
+          void document.documentElement.requestFullscreen();
+        }
+      } catch {
+        // Fallback to overlay if browser blocks Fullscreen API
+      }
+    } else {
+      setFullscreen(false);
+      try {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          void document.exitFullscreen();
+        }
+      } catch {
+        // Fallback
+      }
+    }
+  }
+
+  if (fullscreen) {
+    return (
+      <div className="fixed inset-0 z-50 flex flex-col bg-[#0c0f13] p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              className="field w-auto"
+              value={symbol}
+              onChange={(event) => {
+                const value = event.target.value;
+                if (isChartSymbol(value)) setSymbol(value);
+              }}
+            >
+              {CHART_SYMBOLS.map((item) => (
+                <option key={item.symbol} value={item.symbol}>
+                  {item.symbol}
+                </option>
+              ))}
+            </select>
+
+            {TIMEFRAMES.map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                className={`btn px-3 py-2 text-xs ${
+                  timeframe === item.label
+                    ? "btn-gold"
+                    : "btn-ghost"
+                }`}
+                onClick={() => setTimeframe(item.label)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            className="btn btn-gold px-4 py-2 text-xs font-semibold"
+            onClick={toggleFullscreen}
+          >
+            ✕ Exit full screen
+          </button>
+        </div>
+
+        <div className="h-full min-h-0 w-full flex-1 pt-2">
+          <TradingViewChart
+            key={`${selected.tv}-${selectedTimeframe.interval}-fs`}
+            symbol={selected.tv}
+            interval={selectedTimeframe.interval}
+            isFullscreen
+          />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
-      <div className="panel flex flex-wrap items-center gap-2 p-3">
-        <select
-          className="field w-auto"
-          value={symbol}
-          onChange={(event) => {
-            const value = event.target.value;
-            if (isChartSymbol(value)) setSymbol(value);
-          }}
-        >
-          {CHART_SYMBOLS.map((item) => (
-            <option key={item.symbol} value={item.symbol}>
-              {item.symbol}
-            </option>
-          ))}
-        </select>
-
-        {TIMEFRAMES.map((item) => (
-          <button
-            key={item.label}
-            type="button"
-            className={`btn px-3 py-2 text-xs ${
-              timeframe === item.label
-                ? "btn-gold"
-                : "btn-ghost"
-            }`}
-            onClick={() => setTimeframe(item.label)}
+      <div className="panel flex flex-wrap items-center justify-between gap-2 p-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            className="field w-auto"
+            value={symbol}
+            onChange={(event) => {
+              const value = event.target.value;
+              if (isChartSymbol(value)) setSymbol(value);
+            }}
           >
-            {item.label}
-          </button>
-        ))}
+            {CHART_SYMBOLS.map((item) => (
+              <option key={item.symbol} value={item.symbol}>
+                {item.symbol}
+              </option>
+            ))}
+          </select>
+
+          {TIMEFRAMES.map((item) => (
+            <button
+              key={item.label}
+              type="button"
+              className={`btn px-3 py-2 text-xs ${
+                timeframe === item.label
+                  ? "btn-gold"
+                  : "btn-ghost"
+              }`}
+              onClick={() => setTimeframe(item.label)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          className="btn btn-gold px-4 py-2 text-xs font-semibold"
+          onClick={toggleFullscreen}
+        >
+          ⛶ Fill screen
+        </button>
       </div>
 
       <section className="panel overflow-hidden p-2">
@@ -111,13 +225,15 @@ export function ChartWorkspace({
           </div>
 
           <p className="text-[11px] text-muted">
-            TradingView prices may differ slightly from your broker.
+            Click <strong>⛶ Fill screen</strong> above for full-window view.
           </p>
         </div>
 
         <TradingViewChart
+          key={`${selected.tv}-${selectedTimeframe.interval}-normal`}
           symbol={selected.tv}
           interval={selectedTimeframe.interval}
+          isFullscreen={false}
         />
       </section>
 
@@ -285,9 +401,11 @@ export function ChartWorkspace({
 function TradingViewChart({
   symbol,
   interval,
+  isFullscreen,
 }: {
   symbol: string;
   interval: string;
+  isFullscreen: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
 
@@ -340,8 +458,8 @@ function TradingViewChart({
       className="tradingview-widget-container"
       style={{
         width: "100%",
-        height: "calc(100dvh - 250px)",
-        minHeight: 1000,
+        height: isFullscreen ? "100%" : "calc(100vh - 220px)",
+        minHeight: isFullscreen ? undefined : 680,
       }}
     />
   );
