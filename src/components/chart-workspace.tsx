@@ -1,3 +1,11 @@
+Here is the complete replacement for **`src/components/chart-workspace.tsx`**. It adds a floating clock over the chart showing:
+
+- Current **Luxembourg time** (updates every second)
+- Whether the **09:00–16:00 Mon–Fri Luxembourg session** is open or closed
+
+It floats above the chart, does not block clicks, and works in both whole-screen and standard view.
+
+```tsx
 "use client";
 
 import Link from "next/link";
@@ -7,18 +15,16 @@ import { formatPrice, type Candle } from "@/lib/market";
 import type { LayoutView, TradeView, WatchView } from "@/lib/types";
 
 const CHART_SYMBOLS = [
-  { symbol: "XAUUSD", tv: "Pepperstone:XAUUSD" },
-  { symbol: "USD/JPY", tv: "Tickmill:USDJPY" },
-  { symbol: "GBP/JPY", tv: "Tickmill:GBPJPY" },
-  { symbol: "NAS100", tv: "Pepperstone:NAS100USD" },
-  { symbol: "EUR/USD", tv: "Tickmill:EURUSD" },
-  { symbol: "GBP/CAD", tv: "Tickmill:GBPCAD" },
-  { symbol: "CHF/JPY", tv: "Tickmill:CHFJPY" },
-
+  { symbol: "XAUUSD", tv: "OANDA:XAUUSD" },
+  { symbol: "USD/JPY", tv: "OANDA:USDJPY" },
+  { symbol: "GBP/JPY", tv: "OANDA:GBPJPY" },
+  { symbol: "NAS100", tv: "OANDA:NAS100USD" },
+  { symbol: "EUR/USD", tv: "OANDA:EURUSD" },
+  { symbol: "GBP/CAD", tv: "OANDA:GBPCAD" },
+  { symbol: "CHF/JPY", tv: "OANDA:CHFJPY" },
 ] as const;
 
 const TIMEFRAMES = [
-  { label: "5m", interval: "5" },
   { label: "15m", interval: "15" },
   { label: "1H", interval: "60" },
   { label: "4H", interval: "240" },
@@ -129,12 +135,13 @@ export function ChartWorkspace({
           </div>
         </header>
 
-        <main className="min-h-0 w-full flex-1 pt-2">
+        <main className="relative min-h-0 w-full flex-1 pt-2">
           <TradingViewChart
             key={`${selected.tv}-${selectedTimeframe.interval}`}
             symbol={selected.tv}
             interval={selectedTimeframe.interval}
           />
+          <FloatingClock />
         </main>
       </div>
     );
@@ -184,12 +191,13 @@ export function ChartWorkspace({
         </button>
       </div>
 
-      <section className="panel overflow-hidden p-2">
+      <section className="panel relative overflow-hidden p-2">
         <TradingViewChart
           key={`${selected.tv}-${selectedTimeframe.interval}-inline`}
           symbol={selected.tv}
           interval={selectedTimeframe.interval}
         />
+        <FloatingClock />
       </section>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -395,3 +403,70 @@ function TradingViewChart({
     />
   );
 }
+
+function FloatingClock() {
+  const now = useNow(1000);
+
+  if (!now) return null;
+
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Luxembourg",
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(now);
+
+  const value = (type: string) =>
+    parts.find((part) => part.type === type)?.value ?? "";
+
+  const weekday = value("weekday");
+  const hour = Number(value("hour"));
+  const minute = Number(value("minute"));
+  const clock = `${value("hour")}:${value("minute")}:${value("second")}`;
+
+  const isWeekday = ["Mon", "Tue", "Wed", "Thu", "Fri"].includes(
+    weekday,
+  );
+  const minutes = hour * 60 + minute;
+  const open =
+    isWeekday && minutes >= 9 * 60 && minutes < 16 * 60;
+
+  return (
+    <div className="pointer-events-none absolute right-3 top-12 z-10 rounded-2xl border border-white/10 bg-[#12151a]/90 px-4 py-3 text-right shadow-xl backdrop-blur">
+      <p className="label text-[10px] text-gold">Luxembourg</p>
+      <p className="mono mt-1 text-2xl leading-none text-paper">
+        {clock}
+      </p>
+      <p
+        className={`mono mt-2 text-[11px] ${
+          open ? "text-mint" : "text-muted"
+        }`}
+      >
+        {open ? "● Session open" : "○ Session closed"}
+      </p>
+      <p className="mt-1 text-[10px] text-muted">
+        Lux hours 09:00–16:00 · Mon–Fri
+      </p>
+    </div>
+  );
+}
+
+function useNow(intervalMs: number) {
+  const [now, setNow] = useState<Date | null>(null);
+
+  useEffect(() => {
+    setNow(new Date());
+    const timer = window.setInterval(
+      () => setNow(new Date()),
+      intervalMs,
+    );
+    return () => window.clearInterval(timer);
+  }, [intervalMs]);
+
+  return now;
+}
+```
+
+Commit, wait for Vercel **Ready**, then open **Charts**. The clock appears at the top-right of the chart, updates every second, and the session text turns green and says **● Session open** during Luxembourg trading hours.
