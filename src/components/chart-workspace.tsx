@@ -6,10 +6,10 @@ import { formatPrice, type Candle } from "@/lib/market";
 import type { LayoutView, TradeView, WatchView } from "@/lib/types";
 
 const CHART_SYMBOLS = [
-  { symbol: "XAUUSD", tv: "Tickmill:XAUUSD" },
+  { symbol: "XAUUSD", tv: "Pepperstone:XAUUSD" },
   { symbol: "USD/JPY", tv: "Tickmill:USDJPY" },
   { symbol: "GBP/JPY", tv: "Tickmill:GBPJPY" },
-  { symbol: "NAS100", tv: "Tickmill:NAS100USD" },
+  { symbol: "NAS100", tv: "Pepperstone:NAS100USD" },
   { symbol: "EUR/USD", tv: "Tickmill:EURUSD" },
   { symbol: "GBP/CAD", tv: "Tickmill:GBPCAD" },
   { symbol: "CHF/JPY", tv: "Tickmill:CHFJPY" },
