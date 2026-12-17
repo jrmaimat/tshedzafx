@@ -37,7 +37,7 @@ export const NAV = [
     label: "Study",
     items: [
       { href: "/workspace/charts", label: "Charts", hint: "Market workspace" },
-      { href: "/workspace/backtest", label: "Backtesting", hint: "Before capital" },
+      { href: "/workspace/strategy", label: "Strategy", hint: "Rules & performance" },
       { href: "/workspace/ai", label: "TshedzaFx AI", hint: "Ask the book" },
     ],
   },
@@ -45,7 +45,7 @@ export const NAV = [
     label: "Monitor",
     items: [
       { href: "/workspace/alerts", label: "Alerts", hint: "Leave the screen" },
-     { href: "/workspace/achievements", label: "Achievements", hint: "Certificates & proofs" },
+      { href: "/workspace/achievements", label: "Achievements", hint: "Certificates & proofs" },
     ],
   },
   {
