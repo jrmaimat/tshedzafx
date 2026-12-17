@@ -109,44 +109,58 @@ export function Calculators({
     };
   }, []);
 
+  const spec = INSTRUMENTS.find(
+    (item) => item.symbol === symbol,
+  );
+
+  const quoteCurrency = spec
+    ? QUOTE_CURRENCIES[symbol] ?? spec.quote
+    : "—";
+
+  const accountRate = rates?.[currency];
+  const quoteRate = rates?.[quoteCurrency];
+
+  // Quote currency converted into the selected account currency.
+  const conversion =
+    accountRate && quoteRate
+      ? accountRate / quoteRate
+      : null;
+
+  const displayRate = rates?.ZAR ?? usdZar;
+  const moneyRate = currency === "ZAR" ? displayRate : 1;
+
   const result = useMemo(() => {
-    if (!rates) return null;
-
-    const spec = INSTRUMENTS.find(
-      (item) => item.symbol === symbol,
-    );
-
-    if (!spec) return null;
+    if (!spec || conversion === null) return null;
 
     const balanceN = Number(balance);
     const riskN = Number(risk);
     const stopN = Number(stopLossPips);
-    const accountRate = rates[currency];
-    const quoteCurrency =
-      QUOTE_CURRENCIES[symbol] ?? spec.quote;
-    const quoteRate = rates[quoteCurrency];
 
     if (
       !Number.isFinite(balanceN) ||
       !Number.isFinite(riskN) ||
       !Number.isFinite(stopN) ||
+      !Number.isFinite(conversion) ||
       balanceN <= 0 ||
       riskN <= 0 ||
       stopN <= 0 ||
-      typeof accountRate !== "number" ||
-      typeof quoteRate !== "number" ||
-      accountRate <= 0 ||
-      quoteRate <= 0
+      conversion <= 0
     ) {
       return null;
     }
 
+    // Risk money in the selected account currency.
     const riskMoney = balanceN * (riskN / 100);
-    const riskUsd = riskMoney / accountRate;
 
-    // Value of one pip for one lot, in the account currency.
+    // displayMoney() expects a USD value plus its display rate.
+    const riskUsd =
+      currency === "USD"
+        ? riskMoney
+        : riskMoney / displayRate;
+
+    // One standard lot's pip value in the account currency.
     const pipValuePerLot =
-      ((spec.contract * spec.pip) / quoteRate) * accountRate;
+      spec.contract * spec.pip * conversion;
 
     const lossPerLot = stopN * pipValuePerLot;
 
@@ -162,26 +176,15 @@ export function Calculators({
       units: lots * spec.contract,
       pipValuePerLot,
     };
-  }, [balance, currency, rates, risk, stopLossPips, symbol]);
-
-  const spec = INSTRUMENTS.find(
-    (item) => item.symbol === symbol,
-  );
-
-  const quoteCurrency = spec
-    ? QUOTE_CURRENCIES[symbol] ?? spec.quote
-    : "—";
-
-  const accountRate = rates?.[currency];
-  const quoteRate = rates?.[quoteCurrency];
-
-  const conversion =
-    accountRate && quoteRate
-      ? accountRate / quoteRate
-      : null;
-
-  const displayRate = rates?.ZAR ?? usdZar;
-  const moneyRate = currency === "ZAR" ? displayRate : 1;
+  }, [
+    balance,
+    conversion,
+    currency,
+    displayRate,
+    risk,
+    spec,
+    stopLossPips,
+  ]);
 
   function applyTemplate(value: string) {
     setTemplate(value);
@@ -306,11 +309,10 @@ export function Calculators({
               className="field mt-2"
               value="1"
               readOnly
-              title="One lot is used for pip-value calculations."
             />
           </label>
 
-          <label className="text-sm">
+          <label className="text-sm sm:col-span-2">
             <span className="label">
               {quoteCurrency}
               {currency}:
