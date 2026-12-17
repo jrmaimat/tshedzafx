@@ -329,7 +329,213 @@ export async function deleteBacktest(id: number) {
   refresh();
 }
 
-export async function askAi(question: string): Promise<ActionResult & { answer?: string }> {
+type ChatCompletion = {
+  choices?: Array<{
+    message?: {
+      content?: string | null;
+    };
+  }>;
+};
+
+async function generateAiAnswer(args: {
+  question: string;
+  journalContext: string;
+  company: string;
+  base: string;
+}) {
+  const apiKey = process.env.OPENAI_API_KEY;
+
+  if (!apiKey) {
+    throw new Error("OPENAI_API_KEY is not configured.");
+  }
+
+  const instructions = `
+You are TshedzaFx AI, a trading education and trading-journal assistant for ${args.company}.
+
+Answer the user's actual question directly. Do not produce the same general report for every question.
+
+For general trading questions:
+- Explain the concept clearly and practically.
+- Use examples when they help.
+- Answer questions about supply and demand, liquidity, risk management, position sizing, backtesting, trading psychology and market structure.
+
+For questions about the user's own journal:
+- Use only the journal information supplied below.
+- Never invent trades, balances, win rates, prices or results.
+- If the journal has no trades, say so plainly and answer any general educational part of the question.
+- Distinguish clearly between the user's recorded results and general trading knowledge.
+
+The journal context may contain rule-based observations. Treat them as information, not as the answer you must copy.
+
+Do not provide personalised buy or sell instructions, trade signals, price forecasts or guaranteed outcomes. You may explain general concepts and risk-management principles.
+
+If the question is unclear, ask one short clarifying question.
+
+Keep the answer focused and normally below 500 words.
+`.trim();
+
+  const input = `
+USER QUESTION:
+${args.question}
+
+JOURNAL CONTEXT:
+${args.journalContext}
+
+Answer the user's question above. Do not repeat the journal context unless it is relevant to the answer.
+`.trim();
+
+  const response = await fetch(
+    "https://api.openai.com/v1/chat/completions",
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: process.env.OPENAI_MODEL || "gpt-4o-mini",
+        temperature: 0.4,
+        max_tokens: 900,
+        messages: [
+          {
+            role: "system",
+            content: instructions,
+          },
+          {
+            role: "user",
+            content: input,
+          },
+        ],
+      }),
+      cache: "no-store",
+    },
+  );
+
+  if (!response.ok) {
+    const details = await response.text();
+
+    console.error(
+      "TshedzaFx AI provider error:",
+      response.status,
+      details.slice(0, 400),
+    );
+
+    throw new Error(
+      `AI provider returned ${response.status}.`,
+    );
+  }
+
+  const data = (await response.json()) as ChatCompletion;
+
+  const answer = data.choices?.[0]?.message?.content?.trim();
+
+  if (!answer) {
+    throw new Error("The AI provider returned an empty answer.");
+  }
+
+  return answer;
+}
+
+export async function askAi(
+  question: string,
+): Promise<ActionResult & { answer?: string }> {
+  const trader = await getTrader();
+
+  if (!can(trader.plan, "ai")) {
+    return {
+      ok: false,
+      error: "TshedzaFx AI is on the Pro plan.",
+    };
+  }
+
+  const text = question.trim();
+
+  if (text.length < 3) {
+    return {
+      ok: false,
+      error: "Ask a fuller question.",
+    };
+  }
+
+  if (text.length > 800) {
+    return {
+      ok: false,
+      error: "Keep the question under 800 characters.",
+    };
+  }
+
+  const lower = text.toLowerCase();
+
+  const isNews =
+    lower.includes("news") ||
+    lower.includes("calendar") ||
+    lower.includes("forex factory") ||
+    lower.includes("event");
+
+  const tradeRows = await getTrades();
+
+  let answer: string;
+
+  if (isNews) {
+    answer = await newsAnswer(text, trader.company);
+  } else {
+    const journalContext = answerQuestion(text, {
+      trades: tradeRows,
+      company: trader.company,
+      base: trader.baseCurrency,
+      usdZar: trader.usdZar,
+      dailyLossLimit: trader.dailyLossLimit,
+    });
+
+    try {
+      answer = await generateAiAnswer({
+        question: text,
+        journalContext,
+        company: trader.company,
+        base: trader.baseCurrency,
+      });
+    } catch (error) {
+      console.error("TshedzaFx AI error:", error);
+
+      if (
+        error instanceof Error &&
+        error.message === "OPENAI_API_KEY is not configured."
+      ) {
+        return {
+          ok: false,
+          error:
+            "TshedzaFx AI is not connected yet. Add the AI API key in Vercel and redeploy.",
+        };
+      }
+
+      return {
+        ok: false,
+        error:
+          "TshedzaFx AI could not answer right now. Check the AI provider connection in Vercel and try again.",
+      };
+    }
+  }
+
+  await db.insert(messages).values([
+    {
+      traderId: trader.id,
+      role: "user",
+      content: text,
+    },
+    {
+      traderId: trader.id,
+      role: "assistant",
+      content: answer,
+    },
+  ]);
+
+  refresh();
+
+  return {
+    ok: true,
+    answer,
+  };
+}
   const trader = await getTrader();
   if (!can(trader.plan, "ai")) return { ok: false, error: "TshedzaFx AI is on the Pro plan." };
   const text = question.trim();
