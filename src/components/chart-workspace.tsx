@@ -459,6 +459,3 @@ function useNow(intervalMs: number) {
 
   return now;
 }
-```
-
-Commit, wait for Vercel **Ready**, then open **Charts**. The clock appears at the top-right of the chart, updates every second, and the session text turns green and says **● Session open** during Luxembourg trading hours.
