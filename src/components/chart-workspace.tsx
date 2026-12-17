@@ -65,69 +65,68 @@ export function ChartWorkspace({
   );
 
   return (
-    <div className="grid gap-4 xl:grid-cols-[1fr_280px]">
-      <div className="min-w-0 space-y-4">
-        <div className="panel flex flex-wrap items-center gap-2 p-3">
-          <select
-            className="field w-auto"
-            value={symbol}
-            onChange={(event) => {
-              const value = event.target.value;
-              if (isChartSymbol(value)) setSymbol(value);
-            }}
-          >
-            {CHART_SYMBOLS.map((item) => (
-              <option key={item.symbol} value={item.symbol}>
-                {item.symbol}
-              </option>
-            ))}
-          </select>
-
-          {TIMEFRAMES.map((item) => (
-            <button
-              key={item.label}
-              type="button"
-              className={`btn px-3 py-2 text-xs ${
-                timeframe === item.label
-                  ? "btn-gold"
-                  : "btn-ghost"
-              }`}
-              onClick={() => setTimeframe(item.label)}
-            >
-              {item.label}
-            </button>
+    <div className="space-y-4">
+      <div className="panel flex flex-wrap items-center gap-2 p-3">
+        <select
+          className="field w-auto"
+          value={symbol}
+          onChange={(event) => {
+            const value = event.target.value;
+            if (isChartSymbol(value)) setSymbol(value);
+          }}
+        >
+          {CHART_SYMBOLS.map((item) => (
+            <option key={item.symbol} value={item.symbol}>
+              {item.symbol}
+            </option>
           ))}
-        </div>
+        </select>
 
-        <section className="panel overflow-hidden p-3">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
-            <div>
-              <p className="mono text-sm">
-                {symbol} · {timeframe}
-              </p>
-              <p className="text-xs text-muted">
-                TradingView market chart
-              </p>
-            </div>
+        {TIMEFRAMES.map((item) => (
+          <button
+            key={item.label}
+            type="button"
+            className={`btn px-3 py-2 text-xs ${
+              timeframe === item.label
+                ? "btn-gold"
+                : "btn-ghost"
+            }`}
+            onClick={() => setTimeframe(item.label)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      <section className="panel overflow-hidden p-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-2 py-2">
+          <div>
+            <p className="mono text-sm">
+              {symbol} · {timeframe}
+            </p>
+            <p className="text-xs text-muted">
+              TradingView market chart
+            </p>
           </div>
 
-          <TradingViewChart
-            symbol={selected.tv}
-            interval={selectedTimeframe.interval}
-          />
-
-          <p className="px-1 pt-3 text-[11px] leading-5 text-muted">
-            Prices are supplied by TradingView and may differ slightly
-            from your broker’s quotes, especially for XAUUSD and NAS100.
+          <p className="text-[11px] text-muted">
+            TradingView prices may differ slightly from your broker.
           </p>
-        </section>
+        </div>
 
-        <div className="panel p-4">
+        <TradingViewChart
+          symbol={selected.tv}
+          interval={selectedTimeframe.interval}
+        />
+      </section>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className="panel p-4">
           <p className="label">
             Open positions on {symbol}
           </p>
 
-          <div className="mt-3 grid gap-2 md:grid-cols-2">
+          <div className="mt-3 grid gap-2">
             {visibleOpens.length === 0 ? (
               <p className="text-sm text-muted">
                 No open journal position on this symbol.
@@ -143,6 +142,7 @@ export function ChartWorkspace({
                 <span className="mono">
                   {trade.side.toUpperCase()} {trade.symbol}
                 </span>
+
                 <span
                   className={`ml-2 ${
                     trade.pnl >= 0
@@ -152,6 +152,7 @@ export function ChartWorkspace({
                 >
                   {trade.pnl.toFixed(2)} USD
                 </span>
+
                 <span className="mt-1 block text-xs text-muted">
                   Entry{" "}
                   {formatPrice(
@@ -169,22 +170,18 @@ export function ChartWorkspace({
               </a>
             ))}
           </div>
-        </div>
-      </div>
+        </section>
 
-      <aside className="space-y-4">
-        <div className="panel p-4">
-          <p className="label">Chart tools</p>
-          <p className="mt-3 text-sm leading-6 text-muted">
-            Use TradingView’s toolbar for indicators, drawing tools,
-            chart styles and full-screen mode.
-          </p>
-        </div>
-
-        <div className="panel p-4">
+        <section className="panel p-4">
           <p className="label">Watchlist</p>
 
           <ul className="mt-3 space-y-2">
+            {watch.length === 0 ? (
+              <li className="text-sm text-muted">
+                Your watchlist is empty.
+              </li>
+            ) : null}
+
             {watch.map((item) => (
               <li
                 key={item.id}
@@ -197,10 +194,15 @@ export function ChartWorkspace({
                   onClick={() => {
                     if (isChartSymbol(item.symbol)) {
                       setSymbol(item.symbol);
+                      window.scrollTo({
+                        top: 0,
+                        behavior: "smooth",
+                      });
                     }
                   }}
                 >
                   <span className="mono">{item.symbol}</span>
+
                   {item.note ? (
                     <span className="mt-0.5 block text-xs text-muted">
                       {item.note}
@@ -273,8 +275,8 @@ export function ChartWorkspace({
               {message}
             </p>
           ) : null}
-        </div>
-      </aside>
+        </section>
+      </div>
     </div>
   );
 }
@@ -305,6 +307,7 @@ function TradingViewChart({
       "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js";
     script.type = "text/javascript";
     script.async = true;
+
     script.text = JSON.stringify({
       autosize: true,
       symbol,
@@ -334,7 +337,11 @@ function TradingViewChart({
     <div
       ref={host}
       className="tradingview-widget-container"
-      style={{ width: "100%", height: 600 }}
+      style={{
+        width: "100%",
+        height: "calc(100dvh - 250px)",
+        minHeight: 520,
+      }}
     />
   );
 }
