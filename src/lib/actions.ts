@@ -388,10 +388,23 @@ export async function scanAlerts(): Promise<ActionResult> {
 
     hits += 1;
 
-    await db
+        await db
       .update(alerts)
       .set({ status: "triggered", triggeredAt: new Date() })
-      .where(and(eq(alerts.id, id), eq(alerts.traderId, trader.id)));
+      .where(
+        and(
+          eq(alerts.id, alert.id),
+          eq(alerts.traderId, trader.id),
+        ),
+      );
+
+    await db.insert(notifications).values({
+      traderId: trader.id,
+      title: `${alert.symbol} alert triggered`,
+      body: `${alert.symbol} is ${price.toFixed(spec.digits)} and has reached the ${alert.condition} ${alert.targetPrice} condition. This is a level notice, not an instruction to deal.`,
+      kind: "alert",
+      read: false,
+    });
   }
 
   refresh();
