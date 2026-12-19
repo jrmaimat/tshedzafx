@@ -1,19 +1,4 @@
-signal-scanner/page.tsx
-```
 
-Your complete file path must be:
-
-```text
-src/app/workspace/signal-scanner/page.tsx
-```
-
-# STEP 2 — Paste the whole code
-
-Use the **Copy code** button below.
-
-Do not copy the formatting backticks or instructions.
-
-```tsx
 "use client";
 
 import Link from "next/link";
