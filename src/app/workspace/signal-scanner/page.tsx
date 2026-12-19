@@ -2327,3 +2327,4 @@ export default function SignalScannerPage() {
       )}
     </div>
   );
+}
