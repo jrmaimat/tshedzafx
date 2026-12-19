@@ -1,6 +1,9 @@
 export const SESSIONS = ["Asia", "London", "New York", "Overlap"] as const;
+
 export const EMOTIONS = ["disciplined", "patient", "calm", "confident", "hesitant", "fomo", "revenge"] as const;
+
 export const CATEGORIES = ["A-setup", "B-setup", "Mistake", "News", "Review", "Experiment"] as const;
+
 export const GRADES = ["A", "B", "C"] as const;
 
 export const WIDGET_CATALOG = [
@@ -36,9 +39,26 @@ export const NAV = [
   {
     label: "Study",
     items: [
-      { href: "/workspace/charts", label: "Charts", hint: "Market workspace" },
-      { href: "/workspace/strategy", label: "Strategy", hint: "Rules & performance" },
-      { href: "/workspace/ai", label: "TshedzaFx AI", hint: "Ask the book" },
+      {
+        href: "/workspace/charts",
+        label: "Charts",
+        hint: "Market workspace",
+      },
+      {
+        href: "/workspace/signal-scanner",
+        label: "Signal Scanner",
+        hint: "Mangoe LSD & screenshot analysis",
+      },
+      {
+        href: "/workspace/strategy",
+        label: "Strategy",
+        hint: "Rules & performance",
+      },
+      {
+        href: "/workspace/ai",
+        label: "TshedzaFx AI",
+        hint: "Ask the book",
+      },
     ],
   },
   {
