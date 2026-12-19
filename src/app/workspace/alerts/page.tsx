@@ -1,4 +1,3 @@
-```tsx
 import { AlertsBoard } from "@/components/alerts-board";
 import { PlanGate } from "@/components/plan-gate";
 import { getTrader } from "@/lib/data";
