@@ -3051,3 +3051,4 @@ export function AlertsBoard({
       </section>
     </div>
   );
+}
