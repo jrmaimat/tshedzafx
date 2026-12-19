@@ -7,16 +7,14 @@ import { formatPrice, type Candle } from "@/lib/market";
 import type { LayoutView, TradeView, WatchView } from "@/lib/types";
 
 const CHART_SYMBOLS = [
-  { symbol: "XAUUSD", tv: "Pepperstone:XAUUSD" },
-  { symbol: "USD/JPY", tv: "Tickmill:USDJPY" },
-  { symbol: "GBP/JPY", tv: "Tickmill:GBPJPY" },
-  { symbol: "NAS100", tv: "Pepperstone:NAS100USD" },
-  { symbol: "EUR/USD", tv: "Tickmill:EURUSD" },
-  { symbol: "GBP/CAD", tv: "Tickmill:GBPCAD" },
-  { symbol: "CHF/JPY", tv: "Tickmill:CHFJPY" },
-
+  { symbol: "XAUUSD", tv: "PEPPERSTONE:XAUUSD" },
+  { symbol: "USD/JPY", tv: "TICKMILL:USDJPY" },
+  { symbol: "GBP/JPY", tv: "TICKMILL:GBPJPY" },
+  { symbol: "NAS100", tv: "PEPPERSTONE:NAS100" },
+  { symbol: "EUR/USD", tv: "TICKMILL:EURUSD" },
+  { symbol: "GBP/CAD", tv: "TICKMILL:GBPCAD" },
+  { symbol: "CHF/JPY", tv: "TICKMILL:CHFJPY" },
 ] as const;
-
 const TIMEFRAMES = [
   { label: "5m", interval: "5" },
   { label: "15m", interval: "15" },
