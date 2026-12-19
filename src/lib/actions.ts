@@ -2351,18 +2351,3 @@ export async function resetDemo() {
   refresh();
   redirect("/workspace");
 }
-```
-
-## After replacing the file
-
-1. Click **Commit changes**.
-2. Select **Commit directly to the `main` branch**.
-3. Click **Commit changes**.
-4. Wait for Vercel to show the deployment as **Ready**.
-5. Open TshedzaFx AI and test:
-   - `What is a demand zone?`
-   - `What is my strategy?`
-   - `How is my Journal performing?`
-   - `What news is there today?`
-
-No OpenAI key or payment is required by this version.
