@@ -223,25 +223,38 @@ export async function saveTrade(input: {
     closedAt,
   };
 
-  if (input.id) {
-    const [existing] = await db
-      .select()
-      .from(trades)
-      .where(eq(trades.id, input.id))
-      .limit(1);
-
-    if (!existing || existing.traderId !== trader.id) {
-      return { ok: false, error: "Trade not found." };
+   if (input.id !== undefined) {
+    if (!Number.isSafeInteger(input.id) || input.id <= 0) {
+      return {
+        ok: false,
+        error: "Invalid trade ID.",
+      };
     }
 
-    await db
+    const [updated] = await db
       .update(trades)
       .set(values)
-      .where(eq(trades.id, input.id));
+      .where(
+        and(
+          eq(trades.id, input.id),
+          eq(trades.traderId, trader.id),
+        ),
+      )
+      .returning({ id: trades.id });
+
+    if (!updated) {
+      return {
+        ok: false,
+        error: "Trade not found.",
+      };
+    }
 
     refresh();
 
-    return { ok: true, id: input.id };
+    return {
+      ok: true,
+      id: updated.id,
+    };
   }
 
   const [created] = await db
@@ -1761,17 +1774,23 @@ export async function refreshHoldings() {
   for (const row of rows) {
     const price = coinPrice(row.symbol);
 
-    if (price > 0) {
+    if (Number.isFinite(price) && price > 0) {
       await db
         .update(holdings)
-        .set({ currentPrice: price })
-        .where(eq(holdings.id, row.id));
+        .set({
+          currentPrice: price,
+        })
+        .where(
+          and(
+            eq(holdings.id, row.id),
+            eq(holdings.traderId, trader.id),
+          ),
+        );
     }
   }
 
   refresh();
 }
-
 export async function addWatch(
   symbol: string,
   note: string,
@@ -2160,10 +2179,25 @@ export async function syncAccount(
     account.platform,
   );
 
-  await db
+  const [updated] = await db
     .update(accounts)
-    .set({ lastSync: new Date() })
-    .where(eq(accounts.id, account.id));
+    .set({
+      lastSync: new Date(),
+    })
+    .where(
+      and(
+        eq(accounts.id, account.id),
+        eq(accounts.traderId, trader.id),
+      ),
+    )
+    .returning({ id: accounts.id });
+
+  if (!updated) {
+    return {
+      ok: false,
+      error: "Account not found.",
+    };
+  }
 
   refresh();
 
