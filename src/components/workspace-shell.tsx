@@ -2,7 +2,11 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import {
+  usePathname,
+  useRouter,
+  unstable_rethrow,
+} from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { Mark, Wordmark } from "@/components/brand";
 import { markNotificationsRead } from "@/lib/actions";
@@ -24,7 +28,7 @@ type WorkspaceShellProps = {
   notifications: NotificationView[];
   trades: SearchTrade[];
   children: ReactNode;
-  signOutAction?: () => Promise<void>;
+  signOutAction: () => Promise<void>;
 };
 
 export function WorkspaceShell({
@@ -90,23 +94,30 @@ export function WorkspaceShell({
       .slice(0, 8);
   }, [query, trades]);
 
-  function handleSignOut() {
+    function handleSignOut() {
     if (loggingOut) return;
 
-    const confirmed = window.confirm("Log out of TshedzaFx on this device?");
+    const confirmed = window.confirm(
+      "Are you sure you want to log out of TshedzaFx on this device?"
+    );
+
     if (!confirmed) return;
 
     startLogout(async () => {
       try {
-        if (signOutAction) {
-          await signOutAction();
-        }
-      } catch {
-        // Continue to login page even if sign-out reports an error.
-      } finally {
-        setOpen(false);
-        router.push("/login");
-        router.refresh();
+        // The server revokes the session, clears the cookie
+        // and redirects to the login page on success.
+        await signOutAction();
+      } catch (error) {
+        // Allow Next.js to complete successful redirects.
+        unstable_rethrow(error);
+
+        // Do not assume logout succeeded after an error.
+        window.alert(
+          "TshedzaFx could not confirm that you have logged out.\n\n" +
+          "Please check your internet connection and try again.\n\n" +
+          "Your session may still be active."
+        );
       }
     });
   }
