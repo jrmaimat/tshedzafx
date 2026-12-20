@@ -1,4 +1,6 @@
+import "server-only";
 import { cache } from "react";
+import { requireAuth } from "@/lib/auth";
 import { asc, desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import {
@@ -55,15 +57,25 @@ export function toTrader(row: typeof traders.$inferSelect): TraderView {
   };
 }
 
-export const getTrader = cache(async () => {
-  const [trader] = await db.select().from(traders).limit(1);
+export const getTrader = cache(
+  async (): Promise<TraderView> => {
+    const user = await requireAuth();
 
-  if (!trader) {
-    throw new Error("No trader profile found in the database.");
-  }
+    const [trader] = await db
+      .select()
+      .from(traders)
+      .where(eq(traders.id, user.traderId))
+      .limit(1);
 
-  return toTrader(trader);
-});
+    if (!trader) {
+      throw new Error(
+        "No authorised trader profile was found.",
+      );
+    }
+
+    return toTrader(trader);
+  },
+);
 
 export const getAccounts = cache(async (): Promise<AccountView[]> => {
   const trader = await getTrader();
