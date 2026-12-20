@@ -63,3 +63,207 @@
       id="shadow"
       x="-35%"
       y="-35%"
+      width="170%"
+      height="170%"
+    >
+      <feDropShadow
+        dx="0"
+        dy="12"
+        stdDeviation="14"
+        flood-color="#000000"
+        flood-opacity="0.65"
+      />
+    </filter>
+
+    <filter
+      id="goldGlow"
+      x="-40%"
+      y="-40%"
+      width="180%"
+      height="180%"
+    >
+      <feGaussianBlur stdDeviation="18"/>
+    </filter>
+  </defs>
+
+  <!-- Matte black background -->
+  <rect
+    width="1024"
+    height="1024"
+    rx="220"
+    fill="url(#background)"
+  />
+
+  <!-- Premium outer border -->
+  <rect
+    x="30"
+    y="30"
+    width="964"
+    height="964"
+    rx="195"
+    fill="none"
+    stroke="url(#borderGold)"
+    stroke-width="5"
+    opacity="0.85"
+  />
+
+  <!-- Fine inner border -->
+  <rect
+    x="51"
+    y="51"
+    width="922"
+    height="922"
+    rx="176"
+    fill="none"
+    stroke="#D7B56D"
+    stroke-width="1.5"
+    opacity="0.22"
+  />
+
+  <!-- Subtle background light -->
+  <ellipse
+    cx="500"
+    cy="480"
+    rx="270"
+    ry="240"
+    fill="#D7B56D"
+    opacity="0.045"
+    filter="url(#goldGlow)"
+  />
+
+  <!-- Ascending candlesticks -->
+  <g filter="url(#shadow)">
+    <g
+      stroke="#D7B56D"
+      stroke-width="7"
+      stroke-linecap="round"
+    >
+      <path d="M337 241 V319"/>
+      <path d="M407 210 V304"/>
+      <path d="M477 222 V291"/>
+      <path d="M547 170 V272"/>
+      <path d="M617 147 V244"/>
+      <path d="M687 115 V222"/>
+    </g>
+
+    <g fill="url(#candleGold)">
+      <rect x="319" y="260" width="36" height="39" rx="4"/>
+      <rect x="389" y="230" width="36" height="51" rx="4"/>
+      <rect x="529" y="190" width="36" height="61" rx="4"/>
+      <rect x="599" y="168" width="36" height="54" rx="4"/>
+      <rect x="669" y="139" width="36" height="60" rx="4"/>
+    </g>
+
+    <rect
+      x="459"
+      y="240"
+      width="36"
+      height="34"
+      rx="4"
+      fill="#11161E"
+      stroke="#D7B56D"
+      stroke-width="5"
+    />
+  </g>
+
+  <!-- Custom luxury TF monogram -->
+  <g filter="url(#shadow)">
+
+    <!-- Letter T -->
+    <path
+      d="
+        M185 357
+        H583
+        L551 423
+        H428
+        V711
+        L390 750
+        H343
+        V423
+        H256
+        L215 465
+        H185
+        Z
+      "
+      fill="url(#gold)"
+    />
+
+    <!-- Letter F -->
+    <path
+      d="
+        M598 357
+        H839
+        L799 423
+        H569
+        V518
+        H751
+        L713 580
+        H569
+        V711
+        L530 750
+        H484
+        V453
+        H550
+        Z
+      "
+      fill="url(#gold)"
+    />
+
+    <!-- Interlocking gold bridge -->
+    <path
+      d="
+        M428 518
+        H484
+        V580
+        H428
+        Z
+      "
+      fill="url(#gold)"
+    />
+
+    <!-- Metallic upper highlights -->
+    <path
+      d="M197 364 H569"
+      fill="none"
+      stroke="#FFF1C5"
+      stroke-width="3"
+      opacity="0.55"
+    />
+
+    <path
+      d="M607 364 H825"
+      fill="none"
+      stroke="#FFF1C5"
+      stroke-width="3"
+      opacity="0.55"
+    />
+
+    <path
+      d="M350 431 V734"
+      fill="none"
+      stroke="#FFE7A8"
+      stroke-width="2"
+      opacity="0.32"
+    />
+
+    <path
+      d="M491 466 V734"
+      fill="none"
+      stroke="#FFE7A8"
+      stroke-width="2"
+      opacity="0.32"
+    />
+  </g>
+
+  <!-- Lower signature decoration -->
+  <g fill="url(#gold)">
+    <path d="M235 839 L451 834 L451 844 Z"/>
+    <path d="M789 839 L573 834 L573 844 Z"/>
+    <path d="M512 815 L536 839 L512 863 L488 839 Z"/>
+  </g>
+
+  <path
+    d="M512 827 L524 839 L512 851 L500 839 Z"
+    fill="#10141C"
+  />
+</svg>
