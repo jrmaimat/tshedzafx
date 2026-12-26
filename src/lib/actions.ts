@@ -136,14 +136,13 @@ if (input.stopAmount < 0 || input.targetAmount < 0) {
   }
 
   const closedAt =
-    input.status === "closed"
-      ? fromSast(
-          input.closeDate || input.openDate,
-          input.closeTime || input.openTime,
-        )
-      : null;
-
-  if (input.status === "closed" && !closedAt) {
+  input.exitType !== "RUNNING"
+    ? fromSast(
+        input.closeDate || input.openDate,
+        input.closeTime || input.openTime,
+      )
+    : null;
+  if (input.exitType !== "RUNNING" && !closedAt) {
     return {
       ok: false,
       error: "Closed time must be a valid SAST date.",
@@ -177,7 +176,7 @@ const riskAmount = input.stopAmount ?? null;
   symbol: spec.symbol,
   market: spec.market,
   side: input.side,
-  status: input.status,
+  status: input.exitType === "RUNNING" ? "open" : "closed",
   entryPrice: 0,
   exitPrice: null,
   stopLoss: null,
