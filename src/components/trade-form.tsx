@@ -37,14 +37,16 @@ export function TradeForm({ accounts, strategies, trade, base, usdZar, reference
   const closed = trade?.closedAt ? toSastFields(trade.closedAt) : opened;
  const [symbol, setSymbol] = useState(trade?.symbol ?? "XAUUSD");
   const [side, setSide] = useState<"buy" | "sell">(trade?.side ?? "buy");
-  const [status, setStatus] = useState<"open" | "closed">(trade?.status ?? "closed");
-  const [entry, setEntry] = useState(String(trade?.entryPrice ?? 1.085));
-  const [exit, setExit] = useState(String(trade?.exitPrice ?? 1.089));
-  const [stop, setStop] = useState(String(trade?.stopLoss ?? 1.083));
-  const [target, setTarget] = useState(String(trade?.takeProfit ?? 1.089));
+  const [exitType, setExitType] = useState<"SL" | "TP" | "RUNNING">(
+  trade?.exitType ?? "RUNNING",
+);
+const [stop, setStop] = useState(String(trade?.stopAmount ?? ""));
+const [target, setTarget] = useState(String(trade?.targetAmount ?? ""));
   const [size, setSize] = useState(String(trade?.size ?? 0.14));
   const [fees, setFees] = useState(String(trade?.fees ?? 3.5));
-  const [swap, setSwap] = useState(String(trade?.swap ?? 0));
+  const [commission, setCommission] = useState(
+  String(trade?.commission ?? 0),
+);
 
   const preview = useMemo(() => {
     const entryN = Number(entry);
