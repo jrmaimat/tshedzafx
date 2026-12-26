@@ -57,11 +57,9 @@ export async function saveTrade(input: {
   strategyId: number | null;
   symbol: string;
   side: "buy" | "sell";
-  status: "open" | "closed";
-  entryPrice: number;
-  exitPrice: number | null;
-  stopLoss: number | null;
-  takeProfit: number | null;
+  exitType: "SL" | "TP" | "RUNNING";
+  stopAmount: number;
+  targetAmount: number;
   size: number;
   session: string;
   timeframe: string;
@@ -77,7 +75,7 @@ export async function saveTrade(input: {
   exitReason: string;
   notes: string;
   screenshot: string | null;
-  fees: number;
+  commission: number;
   swap: number;
 }): Promise<ActionResult> {
   const trader = await getTrader();
@@ -95,17 +93,13 @@ export async function saveTrade(input: {
     return { ok: false, error: "Size must be greater than zero." };
   }
 
-  if (!(input.entryPrice > 0)) {
-    return { ok: false, error: "Entry price is required." };
-  }
+ if (!["SL", "TP", "RUNNING"].includes(input.exitType)) {
+  return { ok: false, error: "Choose a valid exit type." };
+}
 
-  if (input.status === "closed" && !(input.exitPrice && input.exitPrice > 0)) {
-    return {
-      ok: false,
-      error: "A closed trade needs an exit price.",
-    };
-  }
-
+if (input.stopAmount < 0 || input.targetAmount < 0) {
+  return { ok: false, error: "Stop and target amounts cannot be negative." };
+}
   if (input.screenshot && input.screenshot.length > 900_000) {
     return {
       ok: false,
@@ -156,34 +150,20 @@ export async function saveTrade(input: {
     };
   }
 
-  const fees = Number.isFinite(input.fees) ? Math.max(0, input.fees) : 0;
-  const swap = Number.isFinite(input.swap) ? input.swap : 0;
+const commission = Number.isFinite(input.commission)
+  ? Math.max(0, input.commission)
+  : 0;
 
-  const gross =
-    input.status === "closed" && input.exitPrice
-      ? pnlUsd(
-          input.symbol,
-          input.side,
-          input.entryPrice,
-          input.exitPrice,
-          input.size,
-        )
+const swap = Number.isFinite(input.swap) ? input.swap : 0;
+
+const pnl =
+  input.exitType === "SL"
+    ? -(input.stopAmount ?? 0) - commission + swap
+    : input.exitType === "TP"
+      ? (input.targetAmount ?? 0) - commission + swap
       : 0;
 
-  const pnl = input.status === "closed" ? gross - fees - swap : 0;
-
-  const riskAmount = input.stopLoss
-    ? Math.abs(
-        pnlUsd(
-          input.symbol,
-          input.side,
-          input.entryPrice,
-          input.stopLoss,
-          input.size,
-        ),
-      )
-    : null;
-
+const riskAmount = input.stopAmount ?? null;
   const start =
     account.currency === "USDT"
       ? 8000
@@ -192,36 +172,40 @@ export async function saveTrade(input: {
         : 24000;
 
   const values = {
-    accountId: input.accountId,
-    strategyId: input.strategyId,
-    symbol: spec.symbol,
-    market: spec.market,
-    side: input.side,
-    status: input.status,
-    entryPrice: input.entryPrice,
-    exitPrice: input.status === "closed" ? input.exitPrice : null,
-    stopLoss: input.stopLoss,
-    takeProfit: input.takeProfit,
-    size: input.size,
-    riskAmount,
-    riskPercent: riskAmount != null ? (riskAmount / start) * 100 : null,
-    pnl,
-    fees,
-    swap,
-    session: input.session || "London",
-    timeframe: input.timeframe || (spec.market === "forex" ? "15m" : "1H"),
-    category: input.category || "Review",
-    outcome: outcomeOf(input.status, pnl),
-    entryReason: input.entryReason.trim(),
-    exitReason: input.exitReason.trim(),
-    notes: input.notes.trim(),
-    emotion: input.emotion || "calm",
-    grade: input.grade || "B",
-    followedPlan: input.followedPlan,
-    screenshot: input.screenshot,
-    openedAt,
-    closedAt,
-  };
+  accountId: input.accountId,
+  strategyId: input.strategyId,
+  symbol: spec.symbol,
+  market: spec.market,
+  side: input.side,
+  status: input.status,
+  entryPrice: 0,
+  exitPrice: null,
+  stopLoss: null,
+  takeProfit: null,
+  stopAmount: input.stopAmount,
+  targetAmount: input.targetAmount,
+  exitType: input.exitType,
+  size: input.size,
+  riskAmount,
+  riskPercent: riskAmount != null ? (riskAmount / start) * 100 : null,
+  pnl,
+  fees: 0,
+  commission,
+  swap,
+  session: input.session || "London",
+  timeframe: input.timeframe || (spec.market === "forex" ? "15m" : "1H"),
+  category: input.category || "Review",
+  outcome: outcomeOf(input.status, pnl),
+  entryReason: input.entryReason.trim(),
+  exitReason: input.exitReason.trim(),
+  notes: input.notes.trim(),
+  emotion: input.emotion || "calm",
+  grade: input.grade || "B",
+  followedPlan: input.followedPlan,
+  screenshot: input.screenshot,
+  openedAt,
+  closedAt,
+};
 
    if (input.id !== undefined) {
     if (!Number.isSafeInteger(input.id) || input.id <= 0) {
