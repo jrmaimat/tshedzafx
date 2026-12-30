@@ -28,7 +28,7 @@ type Props = {
 };
 
 
-export function TradeForm({ accounts, strategies, trade, base, usdZar, referenceBalance }: Props) {
+export function TradeForm({ accounts, strategies, trade, base, usdZar }: Props) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
