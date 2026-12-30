@@ -5,7 +5,7 @@ import { useMemo, useState, useTransition } from "react";
 import { deleteTrade, saveTrade } from "@/lib/actions";
 import { CATEGORIES, EMOTIONS, GRADES, SESSIONS } from "@/lib/constants";
 import { nowSastFields, signedMoney, toSastFields } from "@/lib/format";
-import { INSTRUMENTS, formatPrice, pnlUsd, positionSize } from "@/lib/market";
+import { INSTRUMENTS } from "@/lib/market";
 import type { AccountView, StrategyView, TradeView } from "@/lib/types";
 
 const FORM_SYMBOLS = [
@@ -37,44 +37,27 @@ export function TradeForm({ accounts, strategies, trade, base, usdZar, reference
   const closed = trade?.closedAt ? toSastFields(trade.closedAt) : opened;
  const [symbol, setSymbol] = useState(trade?.symbol ?? "XAUUSD");
   const [side, setSide] = useState<"buy" | "sell">(trade?.side ?? "buy");
-  const [exitType, setExitType] = useState<"SL" | "TP" | "RUNNING">(
-  trade?.exitType ?? "RUNNING",
-);
-const [stop, setStop] = useState(String(trade?.stopAmount ?? ""));
-const [target, setTarget] = useState(String(trade?.targetAmount ?? ""));
+  const [exitType, setExitType] = useState<"SL" | "TP" | "RUNNING">(trade?.exitType ?? "RUNNING");
+  const [stop, setStop] = useState(String(trade?.stopAmount ?? 0));
+  const [target, setTarget] = useState(String(trade?.targetAmount ?? 0));
   const [size, setSize] = useState(String(trade?.size ?? 0.14));
-  const [fees, setFees] = useState(String(trade?.fees ?? 3.5));
-  const [commission, setCommission] = useState(
-  String(trade?.commission ?? 0),
-);
+  const [commission, setCommission] = useState(String(trade?.commission ?? 0));
+  const [swap, setSwap] = useState(String(trade?.swap ?? 0));
 
   const preview = useMemo(() => {
-    const entryN = Number(entry);
-    const stopN = Number(stop);
-    const targetN = Number(target);
-    const exitN = Number(exit);
-    const sizeN = Number(size);
-    if (!entryN || !sizeN || !symbol) return null;
+    const stopN = Number(stop) || 0;
+    const targetN = Number(target) || 0;
+    const commissionN = Math.max(0, Number(commission) || 0);
+    const swapN = Number(swap) || 0;
     const spec = INSTRUMENTS.find((item) => item.symbol === symbol);
     if (!spec) return null;
-    const sized = stopN
-      ? positionSize({
-          symbol,
-          balance: referenceBalance,
-          balanceCurrency: base === "USD" ? "USD" : "ZAR",
-          usdZar,
-          riskPercent: 1,
-          entry: entryN,
-          stop: stopN,
-          target: targetN || null,
-          side,
-        })
-      : null;
-    const gross = status === "closed" && exitN ? pnlUsd(symbol, side, entryN, exitN, sizeN) : null;
-    const net = gross == null ? null : gross - (Number(fees) || 0) - (Number(swap) || 0);
-    const stopWrong = stopN > 0 && ((side === "buy" && stopN >= entryN) || (side === "sell" && stopN <= entryN));
-    return { spec, sized, net, stopWrong };
-  }, [base, entry, exit, fees, referenceBalance, side, size, status, stop, swap, symbol, target, usdZar]);
+    const net = exitType === "SL"
+      ? -stopN - commissionN + swapN
+      : exitType === "TP"
+        ? targetN - commissionN + swapN
+        : null;
+    return { spec, net };
+  }, [commission, exitType, stop, swap, symbol, target]);
 
   function onFile(file: File | null) {
     if (!file) {
@@ -99,11 +82,9 @@ const [target, setTarget] = useState(String(trade?.targetAmount ?? ""));
         strategyId: formData.get("strategyId") ? Number(formData.get("strategyId")) : null,
         symbol,
         side,
-        status,
-        entryPrice: Number(entry),
-        exitPrice: status === "closed" ? Number(exit) : null,
-        stopLoss: Number(stop) || null,
-        takeProfit: Number(target) || null,
+        exitType,
+        stopAmount: Math.max(0, Number(stop) || 0),
+        targetAmount: Math.max(0, Number(target) || 0),
         size: Number(size),
         session: String(formData.get("session") || "London"),
         timeframe: String(formData.get("timeframe") || "15m"),
@@ -119,7 +100,7 @@ const [target, setTarget] = useState(String(trade?.targetAmount ?? ""));
         exitReason: String(formData.get("exitReason") || ""),
         notes: String(formData.get("notes") || ""),
         screenshot: shot,
-        fees: Number(fees) || 0,
+        commission: Math.max(0, Number(commission) || 0),
         swap: Number(swap) || 0,
       });
       if (!result.ok || !result.id) {
@@ -184,21 +165,20 @@ const [target, setTarget] = useState(String(trade?.targetAmount ?? ""));
             </select>
           </label>
           <label className="text-sm">
-            <span className="label">Status</span>
-            <select className="field mt-2" value={status} onChange={(event) => setStatus(event.target.value as "open" | "closed")}>
-              <option value="open">Open</option>
-              <option value="closed">Closed</option>
+            <span className="label">Exit type</span>
+            <select className="field mt-2" value={exitType} onChange={(event) => setExitType(event.target.value as "SL" | "TP" | "RUNNING")}>
+              <option value="RUNNING">Running</option>
+              <option value="SL">Stop loss</option>
+              <option value="TP">Take profit</option>
             </select>
           </label>
           <label className="text-sm">
             <span className="label">Size</span>
             <input className="field mt-2" value={size} onChange={(event) => setSize(event.target.value)} inputMode="decimal" />
           </label>
-          <Field label="Entry" value={entry} onChange={setEntry} />
-          <Field label="Stop" value={stop} onChange={setStop} />
-          <Field label="Target" value={target} onChange={setTarget} />
-          {status === "closed" ? <Field label="Exit" value={exit} onChange={setExit} /> : null}
-          <Field label="Fees, USD" value={fees} onChange={setFees} />
+          <Field label="Stop amount, USD" value={stop} onChange={setStop} />
+          <Field label="Target amount, USD" value={target} onChange={setTarget} />
+          <Field label="Commission, USD" value={commission} onChange={setCommission} />
           <Field label="Swap, USD" value={swap} onChange={setSwap} />
           <label className="text-sm">
             <span className="label">Session</span>
@@ -303,20 +283,15 @@ const [target, setTarget] = useState(String(trade?.targetAmount ?? ""));
       <aside className="panel h-fit p-5">
         <p className="label">Before you click</p>
         <h2 className="serif mt-2 text-3xl">The arithmetic</h2>
-        {preview?.stopWrong ? (
-          <p className="mt-4 text-sm leading-6 text-rose">The stop is on the profitable side of entry. You can still save it. The journal should keep the mistake visible.</p>
-        ) : null}
         <dl className="mt-5 space-y-3 text-sm">
           <Row k="Instrument" v={preview?.spec.name ?? symbol} />
-          <Row k="Price" v={preview ? formatPrice(symbol, Number(entry) || 0) : "—"} />
-          <Row k="1% of reference" v={signedMoney(preview?.sized?.riskUsd ?? 0, base, usdZar)} />
-          <Row k="Stop distance" v={preview?.sized ? `${preview.sized.pips.toFixed(1)} pips` : "—"} />
-          <Row k="Size for 1% risk" v={preview?.sized ? preview.sized.lots.toFixed(2) : "—"} />
-          <Row k="Reward / risk" v={preview?.sized?.rr ? preview.sized.rr.toFixed(2) : "—"} />
-          <Row k="Marked result" v={preview?.net == null ? "Open, or no exit yet" : signedMoney(preview.net, base, usdZar)} />
+          <Row k="Exit type" v={exitType} />
+          <Row k="Stop amount" v={signedMoney(Number(stop) || 0, base, usdZar)} />
+          <Row k="Target amount" v={signedMoney(Number(target) || 0, base, usdZar)} />
+          <Row k="Marked result" v={preview?.net == null ? "Trade is running" : signedMoney(preview.net, base, usdZar)} />
         </dl>
         <p className="mt-5 text-xs leading-5 text-muted">
-          P&L is calculated from prices, contract size and costs. It is stored in USD and shown in {base}. This is a planning aid, not a broker fill.
+          This form records the selected exit outcome and its dollar amounts. Live price-based P&L is handled separately by the market-data service.
         </p>
       </aside>
     </form>
