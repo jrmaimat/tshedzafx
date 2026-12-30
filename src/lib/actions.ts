@@ -194,7 +194,7 @@ const riskAmount = input.stopAmount ?? null;
   session: input.session || "London",
   timeframe: input.timeframe || (spec.market === "forex" ? "15m" : "1H"),
   category: input.category || "Review",
-  outcome: outcomeOf(input.status, pnl),
+  outcome: outcomeOf(input.exitType === "RUNNING" ? "open" : "closed", pnl),
   entryReason: input.entryReason.trim(),
   exitReason: input.exitReason.trim(),
   notes: input.notes.trim(),
