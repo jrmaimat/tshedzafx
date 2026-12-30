@@ -7,6 +7,10 @@ export type TradeView = {
   market: string;
   side: Side;
   status: TradeStatus;
+  exitType: "SL" | "TP" | "RUNNING";
+  stopAmount: number;
+  targetAmount: number;
+  commission: number;
   entryPrice: number;
   exitPrice: number | null;
   stopLoss: number | null;
