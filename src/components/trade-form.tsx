@@ -160,28 +160,6 @@ export function TradeForm({ accounts, strategies, trade, base, usdZar }: Props) 
           </p>
         ) : null}
         <div className="grid gap-3 md:grid-cols-2">
-          <label className="text-sm">
-            <span className="label">Account</span>
-            <select name="accountId" className="field mt-2" value={accountId} onChange={(event) => setAccountId(event.target.value)}>
-              {accounts.map((account) => (
-                <option key={account.id} value={account.id}>
-                  {account.name} · {account.platform}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="text-sm">
-            <span className="label">Strategy</span>
-            <select name="strategyId" className="field mt-2" defaultValue={trade?.strategyId ?? strategies.find((item) => item.active)?.id}>
-              <option value="">Unassigned</option>
-              {strategies.map((strategy) => (
-                <option key={strategy.id} value={strategy.id}>
-                  {strategy.name}
-                  {strategy.active ? "" : " · inactive"}
-                </option>
-              ))}
-            </select>
-          </label>
         </div>
         <div className="rounded-xl border border-white/10 px-4 py-3 text-sm">
           <span className="label">Account balance</span>
