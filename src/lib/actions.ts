@@ -1995,6 +1995,10 @@ export async function connectAccount(input: {
     ? input.balance
     : 10000;
 
+  if (!(balance > 0)) {
+    return { ok: false, error: "Enter a starting balance greater than zero." };
+  }
+
   const [created] = await db
     .insert(accounts)
     .values({
