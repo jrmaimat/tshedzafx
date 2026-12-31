@@ -159,28 +159,34 @@ export function TradeForm({ accounts, strategies, trade, base, usdZar }: Props) 
             Starts from the worked example: buy EUR/USD at 1.08500, stop 1.08300, target 1.08900. Change the fields if this is a different decision.
           </p>
         ) : null}
-        <section className="rounded-2xl border border-gold/30 bg-gold/5 p-4 md:col-span-2">
-          <div className="mb-3">
-            <p className="label">Account balance & risk settings</p>
-            <p className="mt-1 text-xs text-muted">This is the latest saved balance for the selected account. Closed trade results update it automatically.</p>
-          </div>
-          <div className="grid gap-3 md:grid-cols-3">
-            <label className="text-sm">
-              <span className="label">Current balance ({selectedAccount?.currency ?? "USD"})</span>
-              <p className="mono mt-2 rounded-xl border border-white/10 px-3 py-3">{selectedAccount?.currency ?? "USD"} {balance.toLocaleString(undefined, { maximumFractionDigits: 2 })}</p>
-            </label>
-            <label className="text-sm">
-              <span className="label">Risk per trade (%)</span>
-              <select className="field mt-2" value={riskPercent} onChange={(event) => setRiskPercent(event.target.value)}>
-                <option value="0.5">0.5%</option><option value="0.75">0.75%</option><option value="1">1%</option><option value="1.5">1.5%</option><option value="2">2%</option>
-              </select>
-            </label>
-            <div className="text-sm">
-              <span className="label">Calculated risk amount</span>
-              <p className="mono mt-2 rounded-xl border border-white/10 px-3 py-3">{selectedAccount?.currency ?? "USD"} {riskAmountAccount.toLocaleString(undefined, { maximumFractionDigits: 2 })}</p>
-            </div>
-          </div>
-       </section>
+        <div className="grid gap-3 md:grid-cols-2">
+          <label className="text-sm">
+            <span className="label">Account</span>
+            <select name="accountId" className="field mt-2" value={accountId} onChange={(event) => setAccountId(event.target.value)}>
+              {accounts.map((account) => (
+                <option key={account.id} value={account.id}>
+                  {account.name} · {account.platform}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm">
+            <span className="label">Strategy</span>
+            <select name="strategyId" className="field mt-2" defaultValue={trade?.strategyId ?? strategies.find((item) => item.active)?.id}>
+              <option value="">Unassigned</option>
+              {strategies.map((strategy) => (
+                <option key={strategy.id} value={strategy.id}>
+                  {strategy.name}
+                  {strategy.active ? "" : " · inactive"}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <div className="rounded-xl border border-white/10 px-4 py-3 text-sm">
+          <span className="label">Account balance</span>
+          <p className="mono mt-1 text-xl">{selectedAccount?.currency ?? "USD"} {balance.toLocaleString(undefined, { maximumFractionDigits: 2 })}</p>
+        </div>
         <div className="grid gap-3 md:grid-cols-2">
           <label className="text-sm">
             <span className="label">Account</span>
