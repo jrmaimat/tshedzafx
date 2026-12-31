@@ -142,7 +142,7 @@ export function IntegrationsBoard({ accounts, limit, plan }: { accounts: Account
               setError("");
               setMessage("");
               const size = Number(accountSize);
-              const generatedNumber = isPropFirm ? `${platform.replace(/\\s+/g, "").toUpperCase()}-${size}-${stage.toUpperCase().replace(/\\s+/g, "-")}-${Date.now()}` : isPersonal ? `PERSONAL-${Date.now()}` : String(data.get("accountNumber") || "");
+              const generatedNumber = isPropFirm ? `${platform.replace(/\s+/g, "").toUpperCase()}-${size}-${stage.toUpperCase().replace(/\s+/g, "-")}-${Date.now()}` : isPersonal ? `PERSONAL-${Date.now()}` : String(data.get("accountNumber") || "");
               const accountName = isPropFirm ? `${platform} $${(size / 1000).toLocaleString()}K · ${stage}` : String(data.get("name") || (isPersonal ? "Personal Account" : ""));
               start(async () => {
                 const result = await connectAccount({
