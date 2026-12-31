@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { deleteTrade, saveTrade } from "@/lib/actions";
+import { deleteTrade, saveTrade, updateAccountBalance } from "@/lib/actions";
 import { CATEGORIES, EMOTIONS, GRADES, SESSIONS } from "@/lib/constants";
 import { nowSastFields, signedMoney, toSastFields } from "@/lib/format";
 import { INSTRUMENTS, pnlUsd } from "@/lib/market";
@@ -35,6 +35,8 @@ export function TradeForm({ accounts, strategies, trade, base, usdZar }: Props) 
   const [accountId, setAccountId] = useState(String(trade?.accountId ?? accounts[0]?.id ?? ""));
   const selectedAccount = accounts.find((item) => item.id === Number(accountId)) ?? accounts[0];
   const balance = selectedAccount?.balance ?? 0;
+  const [balanceInput, setBalanceInput] = useState(String(balance));
+  useEffect(() => { setBalanceInput(String(balance)); }, [accountId, balance]);
   const [riskPercent, setRiskPercent] = useState("1");
   const riskAmountAccount = balance * Math.max(0, Number(riskPercent) || 0) / 100;
   const riskAmountUsd = selectedAccount?.currency === "ZAR" ? riskAmountAccount / usdZar : riskAmountAccount;
@@ -161,10 +163,6 @@ export function TradeForm({ accounts, strategies, trade, base, usdZar }: Props) 
         ) : null}
         <div className="grid gap-3 md:grid-cols-2">
         </div>
-        <div className="rounded-xl border border-white/10 px-4 py-3 text-sm">
-          <span className="label">Account balance</span>
-          <p className="mono mt-1 text-xl">{selectedAccount?.currency ?? "USD"} {balance.toLocaleString(undefined, { maximumFractionDigits: 2 })}</p>
-        </div>
         <div className="grid gap-3 md:grid-cols-2">
           <label className="text-sm">
             <span className="label">Account</span>
@@ -188,6 +186,26 @@ export function TradeForm({ accounts, strategies, trade, base, usdZar }: Props) 
               ))}
             </select>
           </label>
+        </div>
+        <div className="rounded-xl border border-white/10 p-4">
+          <label className="block text-sm">
+            <span className="label">Account balance ({selectedAccount?.currency ?? "USD"})</span>
+            <input className="field mt-2" type="number" min="0.01" step="0.01" value={balanceInput} onChange={(event) => setBalanceInput(event.target.value)} placeholder="Enter account balance" />
+          </label>
+          <button
+            type="button"
+            className="btn btn-ghost mt-3"
+            disabled={pending || !accountId || !(Number(balanceInput) > 0)}
+            onClick={() => start(async () => {
+              const result = await updateAccountBalance(Number(accountId), Number(balanceInput));
+              if (!result.ok) setError(result.error);
+              else { setError(""); router.refresh(); }
+            })}
+          >
+            Save account balance
+          </button>
+        </div>
+        <div className="grid gap-3 md:grid-cols-2">
          <label className="text-sm">
   <span className="label">Symbol</span>
   <select
