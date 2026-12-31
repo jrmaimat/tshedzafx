@@ -1961,6 +1961,17 @@ export async function updatePlanForm(formData: FormData) {
   await updatePlan(String(formData.get("plan") || ""));
 }
 
+export async function updateAccountBalance(id: number, balance: number): Promise<ActionResult> {
+  const trader = await getTrader();
+  if (!Number.isSafeInteger(id) || id <= 0 || !Number.isFinite(balance) || balance <= 0) {
+    return { ok: false, error: "Enter a valid account balance greater than zero." };
+  }
+  const [updated] = await db.update(accounts).set({ balance, equity: balance }).where(and(eq(accounts.id, id), eq(accounts.traderId, trader.id))).returning({ id: accounts.id });
+  if (!updated) return { ok: false, error: "Account not found." };
+  refresh();
+  return { ok: true, message: "Account balance updated." };
+}
+
 export async function connectAccount(input: {
   platform: string;
   name: string;
