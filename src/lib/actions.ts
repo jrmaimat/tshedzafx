@@ -169,13 +169,16 @@ const pnl = input.exitType === "RUNNING"
   ? 0
   : pnlUsd(input.symbol, input.side, input.entryPrice, input.exitPrice as number, input.size) - commission + swap;
 
+const previousTrade = input.id
+  ? (await db.select().from(trades).where(and(eq(trades.id, input.id), eq(trades.traderId, trader.id))).limit(1))[0]
+  : null;
+const previousAccount = previousTrade && previousTrade.accountId !== account.id
+  ? (await db.select().from(accounts).where(and(eq(accounts.id, previousTrade.accountId), eq(accounts.traderId, trader.id))).limit(1))[0]
+  : null;
+const pnlToAccountCurrency = (value: number, currency: string) => currency === "ZAR" ? value * trader.usdZar : value;
 const riskAmount = input.stopAmount ?? null;
-  const start =
-    account.currency === "USDT"
-      ? 8000
-      : account.book === "demo"
-        ? 10000
-        : 24000;
+  const accountBalanceUsd = account.currency === "ZAR" ? account.balance / trader.usdZar : account.balance;
+  const start = accountBalanceUsd > 0 ? accountBalanceUsd : 1;
 
   const values = {
   accountId: input.accountId,
@@ -239,6 +242,28 @@ const riskAmount = input.stopAmount ?? null;
       };
     }
 
+    const oldWasClosed = previousTrade?.status === "closed";
+    const newIsClosed = input.exitType !== "RUNNING";
+    if (previousTrade && previousTrade.accountId === account.id) {
+      const deltaUsd = (newIsClosed ? pnl : 0) - (oldWasClosed ? previousTrade.pnl : 0);
+      if (deltaUsd !== 0) {
+        const delta = pnlToAccountCurrency(deltaUsd, account.currency);
+        await db.update(accounts).set({ balance: account.balance + delta, equity: account.equity + delta })
+          .where(and(eq(accounts.id, account.id), eq(accounts.traderId, trader.id)));
+      }
+    } else {
+      if (previousTrade && previousAccount && oldWasClosed) {
+        const reverse = pnlToAccountCurrency(-previousTrade.pnl, previousAccount.currency);
+        await db.update(accounts).set({ balance: previousAccount.balance + reverse, equity: previousAccount.equity + reverse })
+          .where(and(eq(accounts.id, previousAccount.id), eq(accounts.traderId, trader.id)));
+      }
+      if (newIsClosed) {
+        const delta = pnlToAccountCurrency(pnl, account.currency);
+        await db.update(accounts).set({ balance: account.balance + delta, equity: account.equity + delta })
+          .where(and(eq(accounts.id, account.id), eq(accounts.traderId, trader.id)));
+      }
+    }
+
     refresh();
 
     return {
@@ -255,6 +280,12 @@ const riskAmount = input.stopAmount ?? null;
       source: "journal",
     })
     .returning({ id: trades.id });
+
+  if (input.exitType !== "RUNNING") {
+    const delta = pnlToAccountCurrency(pnl, account.currency);
+    await db.update(accounts).set({ balance: account.balance + delta, equity: account.equity + delta })
+      .where(and(eq(accounts.id, account.id), eq(accounts.traderId, trader.id)));
+  }
 
   refresh();
 
