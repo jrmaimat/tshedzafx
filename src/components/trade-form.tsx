@@ -35,7 +35,11 @@ export function TradeForm({ accounts, strategies, trade, base, usdZar }: Props) 
   const [shot, setShot] = useState<string | null>(trade?.screenshot ?? null);
   const opened = trade ? toSastFields(trade.openedAt) : nowSastFields();
   const closed = trade?.closedAt ? toSastFields(trade.closedAt) : opened;
- const [symbol, setSymbol] = useState(trade?.symbol ?? "XAUUSD");\n  const [entryPrice, setEntryPrice] = useState(trade?.entryPrice ? String(trade.entryPrice) : "");\n  const [exitPrice, setExitPrice] = useState(trade?.exitPrice ? String(trade.exitPrice) : "");\n  const [liveQuote, setLiveQuote] = useState<{ bid: number; ask: number; timestamp: number } | null>(null);\n  const [quoteError, setQuoteError] = useState("");
+ const [symbol, setSymbol] = useState(trade?.symbol ?? "XAUUSD");
+  const [entryPrice, setEntryPrice] = useState(trade?.entryPrice ? String(trade.entryPrice) : "");
+  const [exitPrice, setExitPrice] = useState(trade?.exitPrice ? String(trade.exitPrice) : "");
+  const [liveQuote, setLiveQuote] = useState<{ bid: number; ask: number; timestamp: number } | null>(null);
+  const [quoteError, setQuoteError] = useState("");
   const [side, setSide] = useState<"buy" | "sell">(trade?.side ?? "buy");
   const [exitType, setExitType] = useState<"SL" | "TP" | "RUNNING">(trade?.exitType ?? "RUNNING");
   const [stop, setStop] = useState(String(trade?.stopAmount ?? 0));
@@ -110,6 +114,8 @@ export function TradeForm({ accounts, strategies, trade, base, usdZar }: Props) 
         symbol,
         side,
         exitType,
+        entryPrice: Number(entryPrice),
+        exitPrice: exitType === "RUNNING" ? null : Number(exitPrice),
         stopAmount: Math.max(0, Number(stop) || 0),
         targetAmount: Math.max(0, Number(target) || 0),
         size: Number(size),
@@ -191,6 +197,7 @@ export function TradeForm({ accounts, strategies, trade, base, usdZar }: Props) 
               <option value="sell">Sell</option>
             </select>
           </label>
+          <Field label="Entry price" value={entryPrice} onChange={setEntryPrice} />
           <label className="text-sm">
             <span className="label">Exit type</span>
             <select className="field mt-2" value={exitType} onChange={(event) => setExitType(event.target.value as "SL" | "TP" | "RUNNING")}>
@@ -204,7 +211,9 @@ export function TradeForm({ accounts, strategies, trade, base, usdZar }: Props) 
             <input className="field mt-2" value={size} onChange={(event) => setSize(event.target.value)} inputMode="decimal" />
           </label>
           <Field label="Stop amount, USD" value={stop} onChange={setStop} />
-          {exitType !== "RUNNING" ? <Field label="Actual exit price" value={exitPrice} onChange={setExitPrice} /> : null}\n          <Field label="Target amount, USD" value={target} onChange={setTarget} />
+          {exitType !== "RUNNING" ? <Field label="Actual exit price" value={exitPrice} onChange={setExitPrice} /> : null}
+          {exitType !== "RUNNING" ? <Field label="Actual exit price" value={exitPrice} onChange={setExitPrice} /> : null}
+          <Field label="Target amount, USD" value={target} onChange={setTarget} />
           <Field label="Commission, USD" value={commission} onChange={setCommission} />
           <Field label="Swap, USD" value={swap} onChange={setSwap} />
           <label className="text-sm">
@@ -312,7 +321,10 @@ export function TradeForm({ accounts, strategies, trade, base, usdZar }: Props) 
         <h2 className="serif mt-2 text-3xl">The arithmetic</h2>
         <dl className="mt-5 space-y-3 text-sm">
           <Row k="Instrument" v={preview?.spec.name ?? symbol} />
-          <Row k="Exit type" v={exitType} />\n          <Row k="Entry price" v={entryPrice || "Enter entry price"} />\n          <Row k="Live bid / ask" v={liveQuote ? `${liveQuote.bid} / ${liveQuote.ask}` : "Waiting for quote"} />\n          <Row k="Live quote" v={quoteError || (liveQuote ? new Date(liveQuote.timestamp).toLocaleTimeString() : "Connecting")} />
+          <Row k="Exit type" v={exitType} />
+          <Row k="Entry price" v={entryPrice || "Enter entry price"} />
+          <Row k="Live bid / ask" v={liveQuote ? `${liveQuote.bid} / ${liveQuote.ask}` : "Waiting for quote"} />
+          <Row k="Live quote" v={quoteError || (liveQuote ? new Date(liveQuote.timestamp).toLocaleTimeString() : "Connecting")} />
           <Row k="Stop amount" v={signedMoney(Number(stop) || 0, base, usdZar)} />
           <Row k="Target amount" v={signedMoney(Number(target) || 0, base, usdZar)} />
           <Row k="Marked result" v={exitType === "RUNNING" ? (runningPnl == null ? "Waiting for live price" : signedMoney(runningPnl, base, usdZar)) : (Number(exitPrice) > 0 && Number(entryPrice) > 0 ? signedMoney(pnlUsd(symbol, side, Number(entryPrice), Number(exitPrice), Number(size)) - Math.max(0, Number(commission) || 0) + (Number(swap) || 0), base, usdZar) : "Enter exit price")} />
