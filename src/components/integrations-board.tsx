@@ -8,6 +8,7 @@ import type { AccountView } from "@/lib/types";
 
 export function IntegrationsBoard({ accounts, limit, plan }: { accounts: AccountView[]; limit: number; plan: string }) {
   const [platform, setPlatform] = useState("TradeLocker");
+  const isPersonal = platform === "Personal";
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [pending, start] = useTransition();
@@ -59,14 +60,14 @@ export function IntegrationsBoard({ accounts, limit, plan }: { accounts: Account
           setError("");
           start(async () => {
             const result = await connectAccount({
-              platform: String(data.get("platform") || platform),
-              name: String(data.get("name") || ""),
-              broker: String(data.get("broker") || ""),
-              accountNumber: String(data.get("accountNumber") || ""),
+              platform,
+              name: String(data.get("name") || (isPersonal ? "Personal Account" : "")),
+              broker: String(data.get("broker") || (isPersonal ? "Personal" : "")),
+              accountNumber: String(data.get("accountNumber") || (isPersonal ? `PERSONAL-${Date.now()}` : "")),
               currency: String(data.get("currency") || "USD"),
               book: String(data.get("book") || "live"),
               balance: Number(data.get("balance") || 10000),
-              importSample: data.get("importSample") === "on",
+              importSample: !isPersonal && data.get("importSample") === "on",
             });
             if (!result.ok) setError(result.error);
             else {
@@ -84,19 +85,20 @@ export function IntegrationsBoard({ accounts, limit, plan }: { accounts: Account
           <span className="label">Platform</span>
           <select name="platform" className="field mt-2" value={platform} onChange={(event) => setPlatform(event.target.value)}>
             {PLATFORMS.map((item) => <option key={item.name}>{item.name}</option>)}
+            <option value="Personal">Personal</option>
           </select>
         </label>
         <label className="text-sm">
-          <span className="label">Broker or venue</span>
-          <input name="broker" className="field mt-2" placeholder="Your broker" />
+          <span className="label">{isPersonal ? "Broker (optional)" : "Broker or venue"}</span>
+          <input name="broker" className="field mt-2" placeholder={isPersonal ? "Optional" : "Your broker"} />
         </label>
         <label className="text-sm">
           <span className="label">Account name</span>
           <input name="name" className="field mt-2" placeholder="Company book" />
         </label>
         <label className="text-sm">
-          <span className="label">Account number</span>
-          <input name="accountNumber" className="field mt-2" placeholder="88421" required />
+          <span className="label">Account number {isPersonal ? "(created automatically)" : ""}</span>
+          <input name="accountNumber" className="field mt-2" placeholder={isPersonal ? "Generated automatically" : "88421"} required={!isPersonal} />
         </label>
         <label className="text-sm">
           <span className="label">Currency</span>
@@ -114,13 +116,14 @@ export function IntegrationsBoard({ accounts, limit, plan }: { accounts: Account
           </select>
         </label>
         <label className="text-sm">
-          <span className="label">Imported balance</span>
-          <input name="balance" className="field mt-2" defaultValue="10000" inputMode="decimal" />
+          <span className="label">{isPersonal ? "Your starting balance (enter any amount)" : "Imported balance"}</span>
+          <input name="balance" className="field mt-2" defaultValue={isPersonal ? "" : "10000"} placeholder={isPersonal ? "Enter your balance" : "10000"} required={isPersonal} min="0.01" type="number" step="0.01" inputMode="decimal" />
         </label>
-        <label className="flex items-end gap-2 text-sm">
+        {!isPersonal ? <label className="flex items-end gap-2 text-sm">
           <input type="checkbox" name="importSample" defaultChecked />
           Import the sample history for this platform
-        </label>
+        </label> : <p className="text-sm text-muted md:col-span-2">Personal accounts use the balance you enter above. No fixed account size or sample history is applied.</p>}
+        {isPersonal ? <p className="text-xs text-muted md:col-span-2">You can enter any starting balance in USD, ZAR or USDT. The balance and equity will both start at this amount.</p> : null}
         {error ? <p className="text-sm text-rose md:col-span-2">{error}</p> : null}
         {message ? <p className="text-sm text-gold md:col-span-2">{message}</p> : null}
         <button className="btn btn-gold w-fit" disabled={pending} type="submit">Connect</button>
