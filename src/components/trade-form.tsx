@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
-import { deleteTrade, saveTrade } from "@/lib/actions";
+import { deleteTrade, saveTrade, updateAccountBalance } from "@/lib/actions";
 import { CATEGORIES, EMOTIONS, GRADES, SESSIONS } from "@/lib/constants";
 import { nowSastFields, signedMoney, toSastFields } from "@/lib/format";
 import { INSTRUMENTS, pnlUsd } from "@/lib/market";
@@ -32,6 +32,13 @@ export function TradeForm({ accounts, strategies, trade, base, usdZar }: Props) 
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
+  const [accountId, setAccountId] = useState(String(trade?.accountId ?? accounts[0]?.id ?? ""));
+  const selectedAccount = accounts.find((item) => item.id === Number(accountId)) ?? accounts[0];
+  const [balance, setBalance] = useState(String(selectedAccount?.balance ?? 0));
+  const [riskPercent, setRiskPercent] = useState("1");
+  const [balanceMessage, setBalanceMessage] = useState("");
+  const riskAmountAccount = Math.max(0, Number(balance) || 0) * Math.max(0, Number(riskPercent) || 0) / 100;
+  const riskAmountUsd = selectedAccount?.currency === "ZAR" ? riskAmountAccount / usdZar : riskAmountAccount;
   const [shot, setShot] = useState<string | null>(trade?.screenshot ?? null);
   const opened = trade ? toSastFields(trade.openedAt) : nowSastFields();
   const closed = trade?.closedAt ? toSastFields(trade.closedAt) : opened;
@@ -109,14 +116,14 @@ export function TradeForm({ accounts, strategies, trade, base, usdZar }: Props) 
     start(async () => {
       const result = await saveTrade({
         id: trade?.id,
-        accountId: Number(formData.get("accountId")),
+        accountId: Number(accountId),
         strategyId: formData.get("strategyId") ? Number(formData.get("strategyId")) : null,
         symbol,
         side,
         exitType,
         entryPrice: Number(entryPrice),
         exitPrice: exitType === "RUNNING" ? null : Number(exitPrice),
-        stopAmount: Math.max(0, Number(stop) || 0),
+        stopAmount: riskAmountUsd,
         targetAmount: Math.max(0, Number(target) || 0),
         size: Number(size),
         session: String(formData.get("session") || "London"),
@@ -153,10 +160,45 @@ export function TradeForm({ accounts, strategies, trade, base, usdZar }: Props) 
             Starts from the worked example: buy EUR/USD at 1.08500, stop 1.08300, target 1.08900. Change the fields if this is a different decision.
           </p>
         ) : null}
+        <section className="rounded-2xl border border-gold/30 bg-gold/5 p-4 md:col-span-2">
+          <div className="mb-3">
+            <p className="label">Account balance & risk settings</p>
+            <p className="mt-1 text-xs text-muted">Enter the balance currently shown by your broker. Closed trade results will then update this journal balance.</p>
+          </div>
+          <div className="grid gap-3 md:grid-cols-3">
+            <label className="text-sm">
+              <span className="label">Current balance ({selectedAccount?.currency ?? "USD"})</span>
+              <input className="field mt-2" value={balance} onChange={(event) => { setBalance(event.target.value); setBalanceMessage(""); }} inputMode="decimal" />
+            </label>
+            <label className="text-sm">
+              <span className="label">Risk per trade (%)</span>
+              <select className="field mt-2" value={riskPercent} onChange={(event) => setRiskPercent(event.target.value)}>
+                <option value="0.5">0.5%</option><option value="0.75">0.75%</option><option value="1">1%</option><option value="1.5">1.5%</option><option value="2">2%</option>
+              </select>
+            </label>
+            <div className="text-sm">
+              <span className="label">Calculated risk amount</span>
+              <p className="mono mt-2 rounded-xl border border-white/10 px-3 py-3">{selectedAccount?.currency ?? "USD"} {riskAmountAccount.toLocaleString(undefined, { maximumFractionDigits: 2 })}</p>
+            </div>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <button type="button" className="btn btn-ghost" disabled={pending || !selectedAccount || !(Number(balance) > 0)} onClick={() => {
+              if (!selectedAccount) return;
+              setBalanceMessage("");
+              start(async () => {
+                const result = await updateAccountBalance(selectedAccount.id, Number(balance));
+                if (!result.ok) { setError(result.error); return; }
+                setBalanceMessage("Balance updated.");
+                router.refresh();
+              });
+            }}>Save current balance</button>
+            {balanceMessage ? <span className="text-xs text-emerald-400">{balanceMessage}</span> : null}
+          </div>
+        </section>
         <div className="grid gap-3 md:grid-cols-2">
           <label className="text-sm">
             <span className="label">Account</span>
-            <select name="accountId" className="field mt-2" defaultValue={trade?.accountId ?? accounts[0]?.id}>
+            <select name="accountId" className="field mt-2" value={accountId} onChange={(event) => { const nextId = event.target.value; setAccountId(nextId); const nextAccount = accounts.find((item) => item.id === Number(nextId)); setBalance(String(nextAccount?.balance ?? 0)); setBalanceMessage(""); }}>
               {accounts.map((account) => (
                 <option key={account.id} value={account.id}>
                   {account.name} · {account.platform}
@@ -210,7 +252,7 @@ export function TradeForm({ accounts, strategies, trade, base, usdZar }: Props) 
             <span className="label">Size</span>
             <input className="field mt-2" value={size} onChange={(event) => setSize(event.target.value)} inputMode="decimal" />
           </label>
-          <Field label="Stop amount, USD" value={stop} onChange={setStop} />
+          <div className="text-sm"><span className="label">Risk amount (calculated)</span><p className="field mt-2">{signedMoney(riskAmountUsd, base, usdZar)}</p></div>
           {exitType !== "RUNNING" ? <Field label="Actual exit price" value={exitPrice} onChange={setExitPrice} /> : null}
           <Field label="Target amount, USD" value={target} onChange={setTarget} />
           <Field label="Commission, USD" value={commission} onChange={setCommission} />
@@ -284,7 +326,7 @@ export function TradeForm({ accounts, strategies, trade, base, usdZar }: Props) 
         </label>
         <label className="block text-sm">
           <span className="label">Notes</span>
-          <textarea name="notes" className="field mt-2 min-h-24" defaultValue={trade?.notes ?? "R50,000 reference, 1% risk is R500. Record the reason, not just the result."} />
+          <textarea name="notes" className="field mt-2 min-h-24" defaultValue={trade?.notes ?? "Record the reason, not just the result."} />
         </label>
         <label className="block text-sm">
           <span className="label">Chart screenshot</span>
@@ -324,7 +366,8 @@ export function TradeForm({ accounts, strategies, trade, base, usdZar }: Props) 
           <Row k="Entry price" v={entryPrice || "Enter entry price"} />
           <Row k="Live bid / ask" v={liveQuote ? `${liveQuote.bid} / ${liveQuote.ask}` : "Waiting for quote"} />
           <Row k="Live quote" v={quoteError || (liveQuote ? new Date(liveQuote.timestamp).toLocaleTimeString() : "Connecting")} />
-          <Row k="Stop amount" v={signedMoney(Number(stop) || 0, base, usdZar)} />
+          <Row k="Account balance" v={`${selectedAccount?.currency ?? ""} ${Number(balance || 0).toLocaleString()}`} />
+          <Row k="Risk budget" v={signedMoney(riskAmountUsd, base, usdZar)} />
           <Row k="Target amount" v={signedMoney(Number(target) || 0, base, usdZar)} />
           <Row k="Marked result" v={exitType === "RUNNING" ? (runningPnl == null ? "Waiting for live price" : signedMoney(runningPnl, base, usdZar)) : (Number(exitPrice) > 0 && Number(entryPrice) > 0 ? signedMoney(pnlUsd(symbol, side, Number(entryPrice), Number(exitPrice), Number(size)) - Math.max(0, Number(commission) || 0) + (Number(swap) || 0), base, usdZar) : "Enter exit price")} />
         </dl>
