@@ -1,11 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { deleteTrade, saveTrade } from "@/lib/actions";
 import { CATEGORIES, EMOTIONS, GRADES, SESSIONS } from "@/lib/constants";
 import { nowSastFields, signedMoney, toSastFields } from "@/lib/format";
-import { INSTRUMENTS } from "@/lib/market";
+import { INSTRUMENTS, pnlUsd } from "@/lib/market";
 import type { AccountView, StrategyView, TradeView } from "@/lib/types";
 
 const FORM_SYMBOLS = [
@@ -35,7 +35,7 @@ export function TradeForm({ accounts, strategies, trade, base, usdZar }: Props) 
   const [shot, setShot] = useState<string | null>(trade?.screenshot ?? null);
   const opened = trade ? toSastFields(trade.openedAt) : nowSastFields();
   const closed = trade?.closedAt ? toSastFields(trade.closedAt) : opened;
- const [symbol, setSymbol] = useState(trade?.symbol ?? "XAUUSD");
+ const [symbol, setSymbol] = useState(trade?.symbol ?? "XAUUSD");\n  const [entryPrice, setEntryPrice] = useState(trade?.entryPrice ? String(trade.entryPrice) : "");\n  const [exitPrice, setExitPrice] = useState(trade?.exitPrice ? String(trade.exitPrice) : "");\n  const [liveQuote, setLiveQuote] = useState<{ bid: number; ask: number; timestamp: number } | null>(null);\n  const [quoteError, setQuoteError] = useState("");
   const [side, setSide] = useState<"buy" | "sell">(trade?.side ?? "buy");
   const [exitType, setExitType] = useState<"SL" | "TP" | "RUNNING">(trade?.exitType ?? "RUNNING");
   const [stop, setStop] = useState(String(trade?.stopAmount ?? 0));
@@ -43,6 +43,33 @@ export function TradeForm({ accounts, strategies, trade, base, usdZar }: Props) 
   const [size, setSize] = useState(String(trade?.size ?? 0.14));
   const [commission, setCommission] = useState(String(trade?.commission ?? 0));
   const [swap, setSwap] = useState(String(trade?.swap ?? 0));
+
+  useEffect(() => {
+    let active = true;
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const loadQuote = async () => {
+      try {
+        const response = await fetch(`/api/market/quote?symbol=${encodeURIComponent(symbol)}`, { cache: "no-store" });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "Live quote unavailable.");
+        if (active) {
+          setLiveQuote({ bid: data.bid, ask: data.ask, timestamp: data.timestamp });
+          setQuoteError("");
+        }
+      } catch (error) {
+        if (active) setQuoteError(error instanceof Error ? error.message : "Live quote unavailable.");
+      }
+    };
+    setLiveQuote(null);
+    void loadQuote();
+    timer = setInterval(loadQuote, 15000);
+    return () => { active = false; if (timer) clearInterval(timer); };
+  }, [symbol]);
+
+  const liveMark = liveQuote ? (side === "buy" ? liveQuote.bid : liveQuote.ask) : null;
+  const runningPnl = liveMark && Number(entryPrice) > 0 && Number(size) > 0
+    ? pnlUsd(symbol, side, Number(entryPrice), liveMark, Number(size)) - Math.max(0, Number(commission) || 0) + (Number(swap) || 0)
+    : null;
 
   const preview = useMemo(() => {
     const stopN = Number(stop) || 0;
@@ -177,7 +204,7 @@ export function TradeForm({ accounts, strategies, trade, base, usdZar }: Props) 
             <input className="field mt-2" value={size} onChange={(event) => setSize(event.target.value)} inputMode="decimal" />
           </label>
           <Field label="Stop amount, USD" value={stop} onChange={setStop} />
-          <Field label="Target amount, USD" value={target} onChange={setTarget} />
+          {exitType !== "RUNNING" ? <Field label="Actual exit price" value={exitPrice} onChange={setExitPrice} /> : null}\n          <Field label="Target amount, USD" value={target} onChange={setTarget} />
           <Field label="Commission, USD" value={commission} onChange={setCommission} />
           <Field label="Swap, USD" value={swap} onChange={setSwap} />
           <label className="text-sm">
@@ -285,13 +312,13 @@ export function TradeForm({ accounts, strategies, trade, base, usdZar }: Props) 
         <h2 className="serif mt-2 text-3xl">The arithmetic</h2>
         <dl className="mt-5 space-y-3 text-sm">
           <Row k="Instrument" v={preview?.spec.name ?? symbol} />
-          <Row k="Exit type" v={exitType} />
+          <Row k="Exit type" v={exitType} />\n          <Row k="Entry price" v={entryPrice || "Enter entry price"} />\n          <Row k="Live bid / ask" v={liveQuote ? `${liveQuote.bid} / ${liveQuote.ask}` : "Waiting for quote"} />\n          <Row k="Live quote" v={quoteError || (liveQuote ? new Date(liveQuote.timestamp).toLocaleTimeString() : "Connecting")} />
           <Row k="Stop amount" v={signedMoney(Number(stop) || 0, base, usdZar)} />
           <Row k="Target amount" v={signedMoney(Number(target) || 0, base, usdZar)} />
-          <Row k="Marked result" v={preview?.net == null ? "Trade is running" : signedMoney(preview.net, base, usdZar)} />
+          <Row k="Marked result" v={exitType === "RUNNING" ? (runningPnl == null ? "Waiting for live price" : signedMoney(runningPnl, base, usdZar)) : (Number(exitPrice) > 0 && Number(entryPrice) > 0 ? signedMoney(pnlUsd(symbol, side, Number(entryPrice), Number(exitPrice), Number(size)) - Math.max(0, Number(commission) || 0) + (Number(swap) || 0), base, usdZar) : "Enter exit price")} />
         </dl>
         <p className="mt-5 text-xs leading-5 text-muted">
-          This form records the selected exit outcome and its dollar amounts. Live price-based P&L is handled separately by the market-data service.
+          Live quotes refresh every 15 seconds while this form is open. Buy positions are marked at bid and sell positions at ask. The saved entry price is never replaced by a live quote.
         </p>
       </aside>
     </form>
