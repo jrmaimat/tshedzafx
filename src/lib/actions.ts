@@ -157,12 +157,9 @@ const commission = Number.isFinite(input.commission)
 
 const swap = Number.isFinite(input.swap) ? input.swap : 0;
 
-const pnl =
-  input.exitType === "SL"
-    ? -(input.stopAmount ?? 0) - commission + swap
-    : input.exitType === "TP"
-      ? (input.targetAmount ?? 0) - commission + swap
-      : 0;
+const pnl = input.exitType === "RUNNING"
+  ? 0
+  : pnlUsd(input.symbol, input.side, input.entryPrice, input.exitPrice as number, input.size) - commission + swap;
 
 const riskAmount = input.stopAmount ?? null;
   const start =
@@ -179,8 +176,8 @@ const riskAmount = input.stopAmount ?? null;
   market: spec.market,
   side: input.side,
   status: input.exitType === "RUNNING" ? "open" : "closed",
-  entryPrice: 0,
-  exitPrice: null,
+  entryPrice: input.entryPrice,
+  exitPrice: input.exitType === "RUNNING" ? null : input.exitPrice,
   stopLoss: null,
   takeProfit: null,
   stopAmount: input.stopAmount,
