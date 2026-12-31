@@ -91,7 +91,15 @@ export async function saveTrade(input: {
     return { ok: false, error: "Side must be buy or sell." };
   }
 
-  if (!(input.entryPrice > 0) || !Number.isFinite(input.entryPrice)) {\n    return { ok: false, error: "Enter a valid entry price." };\n  }\n\n  if (input.exitType !== "RUNNING" && (!(input.exitPrice && input.exitPrice > 0) || !Number.isFinite(input.exitPrice))) {\n    return { ok: false, error: "Enter a valid exit price to close this trade." };\n  }\n\n  if (!(input.size > 0)) {
+  if (!(input.entryPrice > 0) || !Number.isFinite(input.entryPrice)) {
+    return { ok: false, error: "Enter a valid entry price." };
+  }
+
+  if (input.exitType !== "RUNNING" && (!(input.exitPrice && input.exitPrice > 0) || !Number.isFinite(input.exitPrice))) {
+    return { ok: false, error: "Enter a valid exit price to close this trade." };
+  }
+
+  if (!(input.size > 0)) {
     return { ok: false, error: "Size must be greater than zero." };
   }
 
@@ -1611,7 +1619,9 @@ Win rate, profit factor, expectancy and drawdown cannot be calculated from an em
           const education = getTradingKnowledge(lower);
 
           if (education) {
-            answer += `\n\n${education}`;
+            answer += `
+
+${education}`;
           }
         }
       } else {
