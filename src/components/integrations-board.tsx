@@ -12,7 +12,7 @@ const ACCOUNT_SIZES = ["5000", "15000", "25000", "50000", "100000", "150000"];
 
 export function IntegrationsBoard({ accounts, limit, plan }: { accounts: AccountView[]; limit: number; plan: string }) {
   const router = useRouter();
-  const [platform, setPlatform] = useState("TradeLocker");
+  const [platform, setPlatform] = useState("GFT");
   const [accountMode, setAccountMode] = useState<"existing" | "new">("existing");
   const [existingAccountId, setExistingAccountId] = useState("");
   const [accountSize, setAccountSize] = useState("100000");
