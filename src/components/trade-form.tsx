@@ -212,7 +212,6 @@ export function TradeForm({ accounts, strategies, trade, base, usdZar }: Props) 
           </label>
           <Field label="Stop amount, USD" value={stop} onChange={setStop} />
           {exitType !== "RUNNING" ? <Field label="Actual exit price" value={exitPrice} onChange={setExitPrice} /> : null}
-          {exitType !== "RUNNING" ? <Field label="Actual exit price" value={exitPrice} onChange={setExitPrice} /> : null}
           <Field label="Target amount, USD" value={target} onChange={setTarget} />
           <Field label="Commission, USD" value={commission} onChange={setCommission} />
           <Field label="Swap, USD" value={swap} onChange={setSwap} />
