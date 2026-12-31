@@ -137,7 +137,8 @@ export function IntegrationsBoard({ accounts, limit, plan }: { accounts: Account
             className="grid gap-3 md:grid-cols-2"
             onSubmit={(event) => {
               event.preventDefault();
-              const data = new FormData(event.currentTarget);
+              const form = event.currentTarget;
+              const data = new FormData(form);
               setError("");
               setMessage("");
               const size = Number(accountSize);
@@ -157,7 +158,7 @@ export function IntegrationsBoard({ accounts, limit, plan }: { accounts: Account
                 if (!result.ok) setError(result.error);
                 else {
                   setMessage(result.message || "Account created.");
-                  event.currentTarget.reset();
+                  form.reset();
                   router.refresh();
                 }
               });
