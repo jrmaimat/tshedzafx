@@ -58,6 +58,8 @@ export async function saveTrade(input: {
   symbol: string;
   side: "buy" | "sell";
   exitType: "SL" | "TP" | "RUNNING";
+  entryPrice: number;
+  exitPrice: number | null;
   stopAmount: number;
   targetAmount: number;
   size: number;
@@ -89,7 +91,7 @@ export async function saveTrade(input: {
     return { ok: false, error: "Side must be buy or sell." };
   }
 
-  if (!(input.size > 0)) {
+  if (!(input.entryPrice > 0) || !Number.isFinite(input.entryPrice)) {\n    return { ok: false, error: "Enter a valid entry price." };\n  }\n\n  if (input.exitType !== "RUNNING" && (!(input.exitPrice && input.exitPrice > 0) || !Number.isFinite(input.exitPrice))) {\n    return { ok: false, error: "Enter a valid exit price to close this trade." };\n  }\n\n  if (!(input.size > 0)) {
     return { ok: false, error: "Size must be greater than zero." };
   }
 
