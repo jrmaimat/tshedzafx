@@ -19,7 +19,7 @@ import {
   widgets,
 } from "@/db/schema";
 import { outcomeOf } from "@/lib/analytics";
-import { pnlUsd, quote } from "@/lib/market";
+
 import type {
   AccountView,
   AlertView,
@@ -122,10 +122,7 @@ export const getTrades = cache(async (): Promise<TradeView[]> => {
   return rows.map((row) => {
     const account = accountRows.find((item) => item.id === row.accountId);
     const strategy = strategyRows.find((item) => item.id === row.strategyId);
-    const live =
-      row.status === "open"
-        ? pnlUsd(row.symbol, row.side as "buy" | "sell", row.entryPrice, quote(row.symbol), row.size) - row.fees - row.swap
-        : row.pnl;
+    const live = row.pnl;
     return {
       id: row.id,
       symbol: row.symbol,
